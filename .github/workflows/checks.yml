@@ -14,7 +14,7 @@ permissions:
 jobs:
   checks:
     name: Check Package
-    uses: grovegs/workflows/.github/workflows/package-checks.yml@v1.13.0
+    uses: grovegs/workflows/.github/workflows/package-checks.yml@v1.14.0
     with:
       files: "**/*.{json,md}"
       dotnet-project: .

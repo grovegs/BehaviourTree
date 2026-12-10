@@ -3,7 +3,7 @@
   "version": "1.1.5",
   "displayName": "GroveGames.BehaviourTree",
   "description": "A lightweight behaviour tree framework developed by Grove Games for .NET and Godot",
-  "unity": "2021.3",
+  "unity": "6000.7",
   "documentationUrl": "https://github.com/grovegs/BehaviourTree",
   "changelogUrl": "https://github.com/grovegs/BehaviourTree/releases",
   "licensesUrl": "https://github.com/grovegs/BehaviourTree/blob/main/LICENSE",

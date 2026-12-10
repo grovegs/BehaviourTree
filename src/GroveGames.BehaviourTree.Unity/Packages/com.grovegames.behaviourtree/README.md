@@ -1,7 +1,7 @@
 # GroveGames Behaviour Tree
 
 [![Build Status](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml)
-[![Tests](https://github.com/grovegs/BehaviourTree/actions/workflows/tests.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/tests.yml)
+[![Checks](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml)
 [![Latest Release](https://img.shields.io/github/v/release/grovegs/BehaviourTree)](https://github.com/grovegs/BehaviourTree/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.BehaviourTree)](https://www.nuget.org/packages/GroveGames.BehaviourTree)
 

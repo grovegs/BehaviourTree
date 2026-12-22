@@ -5,12 +5,12 @@ using UnityEngine.UIElements;
 
 namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
 {
-    public sealed class BehaviourTreesPageTests
+    public sealed class BehaviourTreePageTests
     {
         [Test]
         public void Refresh_TracingIsOff_SaysHowToTurnItOn()
         {
-            var page = new BehaviourTreesPage(new TestSettings(false));
+            var page = new BehaviourTreePage(new BehaviourTreeSettings(false));
 
             page.Refresh(true);
 
@@ -20,8 +20,8 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
         [Test]
         public void Refresh_TreeIsRunning_ListsItsNodes()
         {
-            var settings = new TestSettings(true);
-            var page = new BehaviourTreesPage(settings);
+            var settings = new BehaviourTreeSettings(true);
+            var page = new BehaviourTreePage(settings);
             var tree = UnityBehaviourTreeFactory.Create(settings).Create<TestTree, TestAgent>(new TestAgent());
             tree.Start();
             tree.Tick(1f);
@@ -33,18 +33,6 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
 
             Assert.AreEqual(3, rowCount);
             Assert.AreEqual(0, page.Root.Q<ListView>().itemsSource.Count);
-        }
-
-        private sealed class TestSettings : IBehaviourTreeSettings
-        {
-            private readonly bool _isTracingEnabled;
-
-            public bool IsTracingEnabled => _isTracingEnabled;
-
-            public TestSettings(bool isTracingEnabled)
-            {
-                _isTracingEnabled = isTracingEnabled;
-            }
         }
 
         private sealed class TestAgent

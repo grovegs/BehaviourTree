@@ -2,13 +2,15 @@ using Godot;
 
 using GroveGames.BehaviourTree.Nodes;
 
-namespace GroveGames.BehaviourTree;
+using GodotCollections = Godot.Collections;
 
-public sealed partial class GodotBehaviourTreeDebugger : Godot.Node
+namespace GroveGames.BehaviourTree.Godot;
+
+public sealed partial class BehaviourTreeDebugger : Node
 {
     private const double StatusInterval = 0.1d;
 
-    private readonly Godot.Collections.Dictionary<int, int> _states;
+    private readonly GodotCollections.Dictionary<int, int> _states;
     private IBehaviourTree _tree;
     private double _elapsedTime;
     private bool _isShown;
@@ -28,7 +30,7 @@ public sealed partial class GodotBehaviourTreeDebugger : Godot.Node
         }
     }
 
-    public GodotBehaviourTreeDebugger()
+    public BehaviourTreeDebugger()
     {
         _states = [];
         _elapsedTime = 0d;
@@ -74,8 +76,8 @@ public sealed partial class GodotBehaviourTreeDebugger : Godot.Node
             return;
         }
 
-        var names = new Godot.Collections.Dictionary<int, string>();
-        var children = new Godot.Collections.Dictionary<int, Godot.Collections.Array<int>>();
+        var names = new GodotCollections.Dictionary<int, string>();
+        var children = new GodotCollections.Dictionary<int, GodotCollections.Array<int>>();
         var nextId = 0;
         AddNode(_tree.Root, names, children, ref nextId);
         EngineDebugger.SendMessage("BehaviourTree:Tree", [_tree.Name, GetInstanceId()]);
@@ -91,10 +93,10 @@ public sealed partial class GodotBehaviourTreeDebugger : Godot.Node
         EngineDebugger.SendMessage("BehaviourTree:Status", [_states, GetInstanceId()]);
     }
 
-    private static int AddNode(INode node, Godot.Collections.Dictionary<int, string> names, Godot.Collections.Dictionary<int, Godot.Collections.Array<int>> children, ref int nextId)
+    private static int AddNode(INode node, GodotCollections.Dictionary<int, string> names, GodotCollections.Dictionary<int, GodotCollections.Array<int>> children, ref int nextId)
     {
         var id = nextId++;
-        var childIds = new Godot.Collections.Array<int>();
+        var childIds = new GodotCollections.Array<int>();
         names[id] = node.Name;
         children[id] = childIds;
 

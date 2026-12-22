@@ -22,6 +22,20 @@ public sealed class ResetWhenNodeTests
     }
 
     [Fact]
+    public void Tick_ConditionTurnsTrue_ResetsCustomNodesWithTheContext()
+    {
+        var child = new ResettableNode();
+        var tree = Start(nodes => nodes.ResetWhen(static agent => !agent.IsReady, nodes.Add(child)));
+        Tick(tree);
+        tree.Context.SetReady(false);
+
+        Tick(tree);
+
+        Assert.Equal(2, child.ResetCount);
+        Assert.Same(tree.Context, child.ResetContext);
+    }
+
+    [Fact]
     public void Tick_ConditionTurnsTrue_AbortsTheRunningChild()
     {
         var child = new TestNode(NodeState.Running);
@@ -95,6 +109,26 @@ public sealed class ResetWhenNodeTests
         protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
             return nodes.Context.BuildNodes(nodes);
+        }
+    }
+
+    private sealed class ResettableNode : BehaviourNode<TestAgent>
+    {
+        private TestAgent? _resetContext;
+        private int _resetCount;
+
+        public TestAgent? ResetContext => _resetContext;
+        public int ResetCount => _resetCount;
+
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            return NodeState.Running;
+        }
+
+        protected override void Reset(TestAgent context)
+        {
+            _resetContext = context;
+            _resetCount++;
         }
     }
 

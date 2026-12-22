@@ -18,5 +18,5 @@ Rules for game code that uses this package. They hold in every game. The API is 
 - Nodes hold state, so every agent needs its own tree. Create trees with `IBehaviourTreeFactory`, never with `new`.
 - The owner ticks the tree. Call `Stop` when the agent is disabled or returned to a pool and `Start` when it is used again.
 - Put a branch that is used more than once in a static method that takes the `NodeBuilder<TContext>` and returns a node.
-- Keep shared state in the context. Use a `Blackboard` only for data that is not known up front, with every `BlackboardKey<T>` defined once as a static field.
+- Keep state that nodes share in the context, as typed members.
 - Keep game rules in services; a node calls a service and reports the result.

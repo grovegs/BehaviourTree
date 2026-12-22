@@ -9,7 +9,7 @@ public sealed class RepeatNodeTests
     public void Tick_LastRepeatFinishes_ReturnsSuccessOnTheSameTick()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 2));
+        var tree = Start(nodes => nodes.Repeat(2, nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -23,7 +23,7 @@ public sealed class RepeatNodeTests
     public void Tick_ChildIsRunning_DoesNotCountARepeat()
     {
         var child = new TestNode(NodeState.Running, NodeState.Success);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 1));
+        var tree = Start(nodes => nodes.Repeat(1, nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -36,7 +36,7 @@ public sealed class RepeatNodeTests
     public void Start_FixedCountWasInterrupted_CountsFromZeroAgain()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 2));
+        var tree = Start(nodes => nodes.Repeat(2, nodes.Add(child)));
         Tick(tree);
 
         tree.Start();
@@ -49,7 +49,7 @@ public sealed class RepeatNodeTests
     public void Tick_UntilSuccess_RepeatsFailures()
     {
         var child = new TestNode(NodeState.Failure, NodeState.Success);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.UntilSuccess, nodes.Add(child)));
+        var tree = Start(nodes => nodes.RepeatUntilSuccess(nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -62,7 +62,7 @@ public sealed class RepeatNodeTests
     public void Tick_UntilFailure_RepeatsSuccesses()
     {
         var child = new TestNode(NodeState.Success, NodeState.Failure);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.UntilFailure, nodes.Add(child)));
+        var tree = Start(nodes => nodes.RepeatUntilFailure(nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -75,7 +75,7 @@ public sealed class RepeatNodeTests
     public void Tick_Infinite_NeverFinishes()
     {
         var child = new TestNode(NodeState.Success, NodeState.Failure);
-        var tree = Start(nodes => nodes.Repeat(RepeatMode.Infinite, nodes.Add(child)));
+        var tree = Start(nodes => nodes.Repeat(nodes.Add(child)));
 
         Tick(tree);
         var state = Tick(tree);
@@ -85,9 +85,9 @@ public sealed class RepeatNodeTests
     }
 
     [Fact]
-    public void Repeater_FixedCountWithoutACount_Throws()
+    public void Repeat_CountIsZero_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(new TestNode(NodeState.Success)))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Start(nodes => nodes.Repeat(0, nodes.Add(new TestNode(NodeState.Success)))));
     }
 
     private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)

@@ -8,12 +8,12 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 {
     public sealed class BehaviourTreeDebuggerWindow : EditorWindow
     {
-        private const float MIN_LEFT_PANEL_WIDTH = 150f;
-        private const float SPLITTER_WIDTH = 4f;
-        private const float NODE_WIDTH = 180f;
-        private const float NODE_HEIGHT = 40f;
-        private const float HORIZONTAL_SPACING = 60f;
-        private const float VERTICAL_SPACING = 20f;
+        private const float MinLeftPanelWidth = 150f;
+        private const float SplitterWidth = 4f;
+        private const float NodeWidth = 180f;
+        private const float NodeHeight = 40f;
+        private const float HorizontalSpacing = 60f;
+        private const float VerticalSpacing = 20f;
 
         [SerializeField] private float _leftPanelWidth = 250f;
 
@@ -182,7 +182,7 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
         private void DrawSplitter()
         {
-            var rect = GUILayoutUtility.GetRect(SPLITTER_WIDTH, 0, GUILayout.Width(SPLITTER_WIDTH), GUILayout.ExpandHeight(true));
+            var rect = GUILayoutUtility.GetRect(SplitterWidth, 0, GUILayout.Width(SplitterWidth), GUILayout.ExpandHeight(true));
             EditorGUI.DrawRect(new Rect(rect.x + (rect.width - 1f) / 2f, rect.y, 1f, rect.height), new Color(0.2f, 0.2f, 0.2f));
             EditorGUIUtility.AddCursorRect(rect, MouseCursor.ResizeHorizontal);
 
@@ -195,7 +195,7 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                     break;
 
                 case EventType.MouseDrag when _isResizingLeftPanel:
-                    _leftPanelWidth = Mathf.Clamp(currentEvent.mousePosition.x, MIN_LEFT_PANEL_WIDTH, position.width - MIN_LEFT_PANEL_WIDTH);
+                    _leftPanelWidth = Mathf.Clamp(currentEvent.mousePosition.x, MinLeftPanelWidth, position.width - MinLeftPanelWidth);
                     currentEvent.Use();
                     Repaint();
                     break;
@@ -232,8 +232,8 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             float contentHeight = 0f;
             foreach (var pos in positions.Values)
             {
-                contentWidth = Mathf.Max(contentWidth, pos.x + NODE_WIDTH);
-                contentHeight = Mathf.Max(contentHeight, pos.y + NODE_HEIGHT);
+                contentWidth = Mathf.Max(contentWidth, pos.x + NodeWidth);
+                contentHeight = Mathf.Max(contentHeight, pos.y + NodeHeight);
             }
 
             contentWidth += 20f;
@@ -406,7 +406,7 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             {
                 var node = kvp.Key;
                 var pos = kvp.Value + offset;
-                var nodeRect = new Rect(pos.x, pos.y, NODE_WIDTH, NODE_HEIGHT);
+                var nodeRect = new Rect(pos.x, pos.y, NodeWidth, NodeHeight);
 
                 var style = node.State switch
                 {
@@ -453,8 +453,8 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
         private void DrawConnection(Vector2 startPos, Vector2 endPos, Color color, float width)
         {
-            var startPoint = new Vector3(startPos.x + NODE_WIDTH, startPos.y + NODE_HEIGHT / 2, 0);
-            var endPoint = new Vector3(endPos.x, endPos.y + NODE_HEIGHT / 2, 0);
+            var startPoint = new Vector3(startPos.x + NodeWidth, startPos.y + NodeHeight / 2, 0);
+            var endPoint = new Vector3(endPos.x, endPos.y + NodeHeight / 2, 0);
             var midX = (startPoint.x + endPoint.x) / 2;
 
             Handles.BeginGUI();
@@ -470,12 +470,12 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
         private float CalculateNodePositions(NodeData node, Dictionary<NodeData, Vector2> positions, int depth, float yOffset)
         {
-            var x = 20 + depth * (NODE_WIDTH + HORIZONTAL_SPACING);
+            var x = 20 + depth * (NodeWidth + HorizontalSpacing);
 
             if (node.Children.Count == 0)
             {
                 positions[node] = new Vector2(x, yOffset);
-                return yOffset + NODE_HEIGHT + VERTICAL_SPACING;
+                return yOffset + NodeHeight + VerticalSpacing;
             }
 
             var startY = yOffset;

@@ -2,16 +2,21 @@ using Godot;
 
 using GroveGames.BehaviourTree.Nodes;
 
-namespace GroveGames.BehaviourTree;
+namespace GroveGames.BehaviourTree.Godot;
 
 [Tool]
-public sealed partial class BehviourTreeGraphNode : GraphNode
+public sealed partial class BehaviourTreeGraphNode : GraphNode
 {
     private StyleBoxFlat _styleBoxFlat;
-
     private int _id;
 
     public int Id => _id;
+
+    public BehaviourTreeGraphNode()
+    {
+        _styleBoxFlat = new StyleBoxFlat();
+        _id = 0;
+    }
 
     public void Initialize(string name, int order, int id)
     {
@@ -20,13 +25,8 @@ public sealed partial class BehviourTreeGraphNode : GraphNode
         Name = $"{name}_{order}";
         Title = name;
 
-        _styleBoxFlat = new StyleBoxFlat();
-
-        var left = new Control();
-        var right = new Control();
-
-        AddChild(left);
-        AddChild(right);
+        AddChild(new Control());
+        AddChild(new Control());
     }
 
     public void SetStatus(int status)

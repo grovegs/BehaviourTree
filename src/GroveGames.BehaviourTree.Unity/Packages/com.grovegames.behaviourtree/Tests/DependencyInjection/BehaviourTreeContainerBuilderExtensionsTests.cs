@@ -31,7 +31,7 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
             var builder = new ContainerBuilder();
             builder.AddSingleton(service);
             using var parent = builder.Build();
-            using var child = parent.CreateChild(childBuilder => childBuilder.AddBehaviourTrees(new TestSettings(false)));
+            using var child = parent.CreateChild(childBuilder => childBuilder.AddBehaviourTrees(new BehaviourTreeSettings(false)));
             var agent = new TestAgent();
 
             var tree = child.Resolve<IBehaviourTreeFactory>().Create<TestTree, TestAgent>(agent);
@@ -72,20 +72,8 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
             builder.AddDeveloperTools();
 #endif
             configure(builder);
-            builder.AddBehaviourTrees(new TestSettings(isTracingEnabled));
+            builder.AddBehaviourTrees(new BehaviourTreeSettings(isTracingEnabled));
             return builder.Build();
-        }
-
-        private sealed class TestSettings : IBehaviourTreeSettings
-        {
-            private readonly bool _isTracingEnabled;
-
-            public bool IsTracingEnabled => _isTracingEnabled;
-
-            public TestSettings(bool isTracingEnabled)
-            {
-                _isTracingEnabled = isTracingEnabled;
-            }
         }
 
         private sealed class TestService

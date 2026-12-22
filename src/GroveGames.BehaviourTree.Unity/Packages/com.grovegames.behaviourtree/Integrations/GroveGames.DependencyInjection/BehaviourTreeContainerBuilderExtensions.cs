@@ -1,4 +1,7 @@
 using GroveGames.DependencyInjection;
+#if GROVEGAMES_DEVELOPERTOOLS
+using GroveGames.DeveloperTools.Unity;
+#endif
 
 namespace GroveGames.BehaviourTree.Unity
 {
@@ -14,7 +17,7 @@ namespace GroveGames.BehaviourTree.Unity
             builder.AddSingleton<IBehaviourTreeSettings>(settings);
             builder.AddSingleton<IBehaviourTreeFactory>(resolver => UnityBehaviourTreeFactory.Create(settings, new ObjectResolverServiceProvider(resolver)));
 #if GROVEGAMES_DEVELOPERTOOLS
-            builder.AddBehaviourTreesPage();
+            builder.AddDeveloperToolsPage<BehaviourTreePage>();
 #endif
             return builder;
         }

@@ -1,16 +1,16 @@
 #if TOOLS
 using Godot;
 
-namespace GroveGames.BehaviourTree;
+namespace GroveGames.BehaviourTree.Godot;
 
 [Tool]
 public partial class Plugin : EditorPlugin
 {
-    private BehaviourTreeWindow _window;
+    private BehaviourTreeDebuggerPlugin _window;
 
     public override void _EnterTree()
     {
-        _window = new BehaviourTreeWindow();
+        _window = new BehaviourTreeDebuggerPlugin();
         AddDebuggerPlugin(_window);
     }
 

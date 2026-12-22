@@ -1,23 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 using Godot;
 
-namespace GroveGames.BehaviourTree;
+using GodotCollections = Godot.Collections;
+
+namespace GroveGames.BehaviourTree.Godot;
 
 [Tool]
 public sealed partial class BehaviourTreeGraph : GraphEdit
 {
+    private const int RootId = 0;
     private const int HorizontalSpacing = 400;
     private const int SubtreeSpacing = 250;
     private const int VerticalSpacing = 200;
 
     private readonly Dictionary<int, Vector2> _nodePositions;
-    private readonly List<BehviourTreeGraphNode> _nodes;
+    private readonly List<BehaviourTreeGraphNode> _nodes;
 
-    private Godot.Collections.Dictionary<int, Godot.Collections.Array<int>> _nodeHierarchy;
-    private Godot.Collections.Dictionary<int, string> _names;
+    private GodotCollections.Dictionary<int, GodotCollections.Array<int>> _nodeHierarchy;
+    private GodotCollections.Dictionary<int, string> _names;
 
     private int _currentId;
 
@@ -25,25 +27,26 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     {
         _nodePositions = [];
         _nodes = [];
+        _currentId = 0;
     }
 
-    public void Initialize(Godot.Collections.Dictionary<int, Godot.Collections.Array<int>> nodeHierarchy)
+    public void Initialize(GodotCollections.Dictionary<int, GodotCollections.Array<int>> nodeHierarchy)
     {
         _nodeHierarchy = nodeHierarchy;
 
         FocusMode = FocusModeEnum.None;
 
         ClearGraph();
-        CalculateNodePositions(_nodeHierarchy.Keys.Min(), 0f, 0f);
-        DrawNode(_nodeHierarchy.Keys.Min());
+        CalculateNodePositions(RootId, 0f, 0f);
+        DrawNode(RootId);
     }
 
-    public void SetNames(Godot.Collections.Dictionary<int, string> names)
+    public void SetNames(GodotCollections.Dictionary<int, string> names)
     {
         _names = names;
     }
 
-    public void UpdateStatus(Godot.Collections.Dictionary<int, int> status)
+    public void UpdateStatus(GodotCollections.Dictionary<int, int> status)
     {
         foreach (var node in _nodes)
         {
@@ -61,7 +64,7 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     {
         foreach (var child in GetChildren())
         {
-            if (child is GraphNode graphNode)
+            if (child is GraphNode)
             {
                 child.QueueFree();
             }
@@ -74,14 +77,18 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     private void CalculateNodePositions(int nodeId, float x, float y)
     {
         if (_nodePositions.ContainsKey(nodeId))
+        {
             return;
+        }
 
         _nodePositions[nodeId] = new Vector2(x, y);
 
         var children = GetChildren(nodeId);
 
         if (children.Count == 0)
+        {
             return;
+        }
 
         List<float> subtreeHeights = [];
         var totalSubtreeHeight = 0f;
@@ -108,7 +115,7 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
         _nodePositions[nodeId] = new Vector2(x, centerY);
     }
 
-    private Godot.Collections.Array<int> GetChildren(int parentId)
+    private GodotCollections.Array<int> GetChildren(int parentId)
     {
         return _nodeHierarchy.ContainsKey(parentId) ? _nodeHierarchy[parentId] : [];
     }
@@ -116,12 +123,16 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     private int GetSubtreeHeight(int nodeId)
     {
         if (!_nodeHierarchy.ContainsKey(nodeId))
+        {
             return 1;
+        }
 
         var children = GetChildren(nodeId);
 
         if (children.Count == 0)
+        {
             return 1;
+        }
 
         var maxHeight = 0;
         foreach (int childId in children)
@@ -135,7 +146,7 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     private StringName DrawNode(int id)
     {
         var position = _nodePositions[id];
-        var graphNode = new BehviourTreeGraphNode
+        var graphNode = new BehaviourTreeGraphNode
         {
             PositionOffset = position,
         };

@@ -1,9 +1,9 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-public enum RepeatMode
+internal enum RepeatMode
 {
     FixedCount,
     UntilSuccess,
     UntilFailure,
-    Infinite
+    Infinite,
 }

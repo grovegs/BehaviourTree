@@ -3,8 +3,9 @@
     "rootNamespace": "GroveGames.BehaviourTree.Unity",
     "references": [
         "GUID:1579a5f688ce34f3c8114af27c43213d",
-        "GroveGames.BehaviourTree.Unity.DeveloperTools",
-        "GroveGames.DependencyInjection.Unity"
+        "GUID:680da9f8e63646ddb3c20c2f4045387d",
+        "GUID:9d8d0fb5d2ded4239927aac80a0cd26c",
+        "GUID:6c306e23946f7466c9187a4387a5baca"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -12,7 +13,8 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "GroveGames.BehaviourTree.dll",
-        "GroveGames.DependencyInjection.dll"
+        "GroveGames.DependencyInjection.dll",
+        "GroveGames.DeveloperTools.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

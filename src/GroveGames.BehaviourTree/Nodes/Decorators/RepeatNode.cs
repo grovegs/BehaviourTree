@@ -3,19 +3,26 @@
 internal sealed class RepeatNode : BehaviourNode
 {
     private readonly RepeatMode _mode;
-    private readonly int _maxCount;
+    private readonly int _targetCount;
     private int _count;
     private int _countedRun;
 
-    public RepeatNode(RepeatMode mode, int maxCount)
+    public RepeatNode(RepeatMode mode)
     {
-        if (mode == RepeatMode.FixedCount)
-        {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCount);
-        }
-
         _mode = mode;
-        _maxCount = maxCount;
+        _targetCount = 0;
+        _count = 0;
+        _countedRun = 0;
+    }
+
+    public RepeatNode(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+
+        _mode = RepeatMode.FixedCount;
+        _targetCount = count;
+        _count = 0;
+        _countedRun = 0;
     }
 
     internal override NodeState InvokeTick(float deltaTime)
@@ -29,7 +36,7 @@ internal sealed class RepeatNode : BehaviourNode
 
         return _mode switch
         {
-            RepeatMode.FixedCount => CountRepeat() < _maxCount ? NodeState.Running : NodeState.Success,
+            RepeatMode.FixedCount => CountRepeat() < _targetCount ? NodeState.Running : NodeState.Success,
             RepeatMode.UntilSuccess when state == NodeState.Success => NodeState.Success,
             RepeatMode.UntilFailure when state == NodeState.Failure => NodeState.Failure,
             _ => NodeState.Running,

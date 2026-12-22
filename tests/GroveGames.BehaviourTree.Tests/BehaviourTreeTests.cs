@@ -255,7 +255,7 @@ public sealed class BehaviourTreeTests
             return nodes.PrioritySelector(
                 nodes.Cooldown(0.5f, nodes.Sequence(
                     nodes.Condition(static agent => agent.TickCount % 2 == 0),
-                    nodes.Repeat(RepeatMode.FixedCount, nodes.Condition(static _ => true), 2))),
+                    nodes.Repeat(2, nodes.Condition(static _ => true)))),
                 nodes.Delay(0.3f, nodes.Parallel(ParallelPolicy.AnySuccess,
                     nodes.Add(new RunningNode()),
                     nodes.Invert(nodes.Condition(static agent => agent.TickCount % 3 == 0)))));

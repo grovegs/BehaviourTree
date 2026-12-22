@@ -99,7 +99,7 @@ public class Benchmark
                     nodes.Add(new FixedNode(NodeState.Failure))),
                 nodes.Sequence(
                     nodes.Add(new FixedNode(NodeState.Success)),
-                    nodes.Repeat(RepeatMode.UntilSuccess, nodes.Add(new FixedNode(NodeState.Success)))));
+                    nodes.RepeatUntilSuccess(nodes.Add(new FixedNode(NodeState.Success)))));
         }
     }
 }

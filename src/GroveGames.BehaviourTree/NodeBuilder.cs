@@ -140,9 +140,24 @@ public sealed class NodeBuilder<TContext>
         return AddDecorator(new DelayNode(duration), child, name);
     }
 
-    public BehaviourNode Repeat(RepeatMode mode, BehaviourNode child, int maxCount = -1, string? name = null)
+    public BehaviourNode Repeat(BehaviourNode child, string? name = null)
     {
-        return AddDecorator(new RepeatNode(mode, maxCount), child, name);
+        return AddDecorator(new RepeatNode(RepeatMode.Infinite), child, name);
+    }
+
+    public BehaviourNode Repeat(int count, BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new RepeatNode(count), child, name);
+    }
+
+    public BehaviourNode RepeatUntilSuccess(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new RepeatNode(RepeatMode.UntilSuccess), child, name);
+    }
+
+    public BehaviourNode RepeatUntilFailure(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new RepeatNode(RepeatMode.UntilFailure), child, name);
     }
 
     public BehaviourNode Invert(BehaviourNode child, string? name = null)

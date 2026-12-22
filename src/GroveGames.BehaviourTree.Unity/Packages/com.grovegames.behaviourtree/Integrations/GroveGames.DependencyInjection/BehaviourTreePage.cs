@@ -1,3 +1,4 @@
+#if GROVEGAMES_DEVELOPERTOOLS
 using System.Collections.Generic;
 using GroveGames.BehaviourTree.Nodes;
 using GroveGames.DeveloperTools;
@@ -7,7 +8,7 @@ using UnityEngine.UIElements;
 
 namespace GroveGames.BehaviourTree.Unity
 {
-    public sealed class BehaviourTreesPage : IDeveloperToolsPage<VisualElement>
+    public sealed class BehaviourTreePage : IDeveloperToolsPage<VisualElement>
     {
         private const string TracingDisabledText = "Turn on Tracing Enabled in the Behaviour Tree settings to see the running trees.";
         private const string NoTreesText = "No behaviour tree is running.";
@@ -28,7 +29,7 @@ namespace GroveGames.BehaviourTree.Unity
         public string Title => "Behaviour Trees";
         public VisualElement Root => _root;
 
-        public BehaviourTreesPage(IBehaviourTreeSettings settings)
+        public BehaviourTreePage(IBehaviourTreeSettings settings)
         {
             _settings = settings;
             _rows = new List<NodeRow>();
@@ -179,3 +180,4 @@ namespace GroveGames.BehaviourTree.Unity
         }
     }
 }
+#endif

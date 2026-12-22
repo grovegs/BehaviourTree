@@ -32,7 +32,7 @@ dotnet add package GroveGames.BehaviourTree
 
 ### The Context
 
-A tree works on one context object: the agent it controls. Every node gets it as an argument.
+A tree works on one context object: the agent it controls. Every node gets it as an argument, and state that nodes share lives in it.
 
 ```csharp
 public sealed class Enemy
@@ -152,23 +152,26 @@ tree.Stop();
 
 ### Built-in Nodes
 
-| Method                   | Behaviour                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `Selector`               | Runs children in order until one succeeds; resumes the running child                            |
-| `PrioritySelector`       | Like `Selector`, but a higher child takes over as soon as its conditions hold                   |
-| `Sequence`               | Runs children in order until one fails; resumes the running child                               |
-| `Parallel(policy)`       | Runs all children each tick; a child that finished is not run again until the node starts again |
-| `Condition(condition)`   | A leaf: `Success` when the condition is true, otherwise `Failure`                               |
-| `While(condition)`       | Runs its child while the condition is true; aborts it and fails when it turns false             |
-| `Until(condition)`       | Runs its child until the condition is true, then aborts it and succeeds                         |
-| `ResetWhen(condition)`   | Like `Until`, and also clears what the branch remembers                                         |
-| `Cooldown(duration)`     | Fails for `duration` seconds after its child finishes, even while the branch is not visited     |
-| `Delay(duration)`        | Waits once, then runs its child                                                                 |
-| `Repeat(mode, maxCount)` | Runs its child again: a fixed count, until success, until failure or forever                    |
-| `Invert`                 | Swaps `Success` and `Failure`                                                                   |
-| `AlwaysSucceed`          | `Success` once the child finishes, whatever it returned                                         |
-| `AlwaysFail`             | `Failure` once the child finishes, whatever it returned                                         |
-| `SuccessOnce`            | Fails after its child has succeeded once                                                        |
+| Method                 | Behaviour                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `Selector`             | Runs children in order until one succeeds; resumes the running child                            |
+| `PrioritySelector`     | Like `Selector`, but a higher child takes over as soon as its conditions hold                   |
+| `Sequence`             | Runs children in order until one fails; resumes the running child                               |
+| `Parallel(policy)`     | Runs all children each tick; a child that finished is not run again until the node starts again |
+| `Condition(condition)` | A leaf: `Success` when the condition is true, otherwise `Failure`                               |
+| `While(condition)`     | Runs its child while the condition is true; aborts it and fails when it turns false             |
+| `Until(condition)`     | Runs its child until the condition is true, then aborts it and succeeds                         |
+| `ResetWhen(condition)` | Like `Until`, and also clears what the branch remembers                                         |
+| `Cooldown(duration)`   | Fails for `duration` seconds after its child finishes, even while the branch is not visited     |
+| `Delay(duration)`      | Waits once, then runs its child                                                                 |
+| `Repeat`               | Runs its child again forever                                                                    |
+| `Repeat(count)`        | Runs its child `count` times, then succeeds                                                     |
+| `RepeatUntilSuccess`   | Runs its child again until it succeeds                                                          |
+| `RepeatUntilFailure`   | Runs its child again until it fails, then fails                                                 |
+| `Invert`               | Swaps `Success` and `Failure`                                                                   |
+| `AlwaysSucceed`        | `Success` once the child finishes, whatever it returned                                         |
+| `AlwaysFail`           | `Failure` once the child finishes, whatever it returned                                         |
+| `SuccessOnce`          | Fails after its child has succeeded once                                                        |
 
 `Parallel` policies: `AnySuccess` succeeds with the first success, `FirstFailure` fails with the first failure and succeeds when every child does, `AllSuccess` waits for every child. Children still running when it resolves are aborted.
 
@@ -241,48 +244,6 @@ A composite takes its children last, and an optional name first: `nodes.Shuffle(
 | GGBT006 | Error    | A name that `NodeBuilder` already uses                                         |
 | GGBT007 | Error    | A value type or `string` constructor parameter without `[NodeParameter]`       |
 
-### Blackboard
-
-Shared state normally lives in the context. When the data is not known up front, put a `Blackboard` in the context.
-
-Access is type-safe through `BlackboardKey<T>`: a key carries its value type, so reads and writes are checked at compile time, and value types are stored without boxing.
-
-A name and a value type together identify a key, so two keys with the same name and different types hold separate values. Each key has its own slot, so reading and writing is an array lookup without hashing. Only the first write of a key to a blackboard allocates.
-
-Define your keys once as static fields:
-
-```csharp
-using GroveGames.BehaviourTree.Collections;
-
-public static class BlackboardKeys
-{
-    public static readonly BlackboardKey<int> Health = new("health");
-    public static readonly BlackboardKey<float> DetectionRange = new("detection_range");
-    public static readonly BlackboardKey<ITarget> Target = new("target");
-}
-```
-
-Then read and write values through the keys:
-
-```csharp
-var blackboard = new Blackboard();
-
-blackboard.SetValue(BlackboardKeys.Health, 100);
-blackboard.SetValue(BlackboardKeys.DetectionRange, 12.5f);
-
-if (blackboard.TryGetValue(BlackboardKeys.Target, out var target))
-{
-    // use target
-}
-
-blackboard.DeleteValue(BlackboardKeys.Target);
-blackboard.Clear();
-```
-
-A stored `null` counts as a value: `TryGetValue` returns `true` until the key is deleted.
-
-Creating a key looks its name up in a table that lives as long as the application, so do not create keys from names made at runtime.
-
 ---
 
 ## Unity
@@ -344,10 +305,14 @@ dotnet add package GroveGames.BehaviourTree
 
 Download the Godot addon from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest), extract it into your project's `addons/` folder and enable it under **Project → Project Settings → Plugins**.
 
-Create and tick the tree as above. To see it under the editor's **Debugger** tab, enable the addon and hand the tree to a `GodotBehaviourTreeDebugger`:
+Create and tick the tree as above. To see it under the editor's **Debugger** tab, enable the addon and hand the tree to a `BehaviourTreeDebugger`:
 
 ```csharp
-public partial class EnemyController : Godot.Node
+using Godot;
+using GroveGames.BehaviourTree;
+using GroveGames.BehaviourTree.Godot;
+
+public partial class EnemyController : Node
 {
     private EnemyTree _tree;
 
@@ -356,7 +321,7 @@ public partial class EnemyController : Godot.Node
         _tree = new BehaviourTreeFactory().Create<EnemyTree, Enemy>(new Enemy());
         _tree.Start();
 
-        var debugger = new GodotBehaviourTreeDebugger();
+        var debugger = new BehaviourTreeDebugger();
         debugger.SetTree(_tree);
         AddChild(debugger);
     }
@@ -376,8 +341,6 @@ public partial class EnemyController : Godot.Node
 The panel shows one tree at a time: the last one set. To see another, turn **Is Shown** off and on again on its debugger node in the remote scene tree.
 
 ![Godot Visual Debugger](docs/ExampleGodotTree.png)
-
-`VariantBlackboard` is an `IBlackboard` that stores Godot `Variant` values. It identifies a key by its name alone.
 
 ---
 
@@ -405,9 +368,11 @@ IL2CPP was measured in the iOS Simulator.
 | `SetupTree`, `Attach(new Move())`                | `Build` returns `nodes.Move()`                                            |
 | `Enable`, `Disable`, `Abort`, `Reset` on a tree  | `Start`, `Stop`                                                           |
 | `Conditional`, `Abort`, `Reset` in a tree        | `While`, `Until`, `ResetWhen`                                             |
-| `Delayer`, `Repeater`, `Inverter`                | `Delay`, `Repeat`, `Invert`                                               |
+| `Delayer`, `Inverter`                            | `Delay`, `Invert`                                                         |
+| `Repeater`                                       | `Repeat`, `RepeatUntilSuccess`, `RepeatUntilFailure`                      |
 | `Succeeder`, `Failer`                            | `AlwaysSucceed`, `AlwaysFail`                                             |
 | `ChildTree`                                      | A static method that takes the `NodeBuilder<TContext>` and returns a node |
+| `Blackboard`, `VariantBlackboard`                | Fields and properties of the context                                      |
 | `BehaviourTreeMono`, `GodotBehaviourTree`        | Any owner that ticks the tree                                             |
 
 These behave differently:
@@ -416,7 +381,6 @@ These behave differently:
 - `Delay` waits once instead of before every tick of its child, counted from the moment it is entered.
 - `Parallel` does not run finished children again, and `FirstFailure` can succeed.
 - `Repeat` finishes on the tick of its last repeat instead of one tick later.
-- `Blackboard` keeps reference values of different types under the same name apart; in 1.x the last write replaced the other. A stored `null` now counts as a value.
 
 ---
 

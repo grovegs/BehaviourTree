@@ -28,7 +28,7 @@ public abstract class BehaviourNode<TContext> : BehaviourNode
     {
     }
 
-    protected virtual void Reset()
+    protected virtual void Reset(TContext context)
     {
     }
 
@@ -59,7 +59,7 @@ public abstract class BehaviourNode<TContext> : BehaviourNode
 
     internal sealed override void InvokeReset()
     {
-        Reset();
+        Reset(_context);
     }
 
     internal sealed override NodeHooks GetHooks()
@@ -74,7 +74,7 @@ public abstract class BehaviourNode<TContext> : BehaviourNode
         hooks |= IsOverridden(((Action<TContext>)Enter).Method) ? NodeHooks.Enter : NodeHooks.None;
         hooks |= IsOverridden(((Action<TContext>)Abort).Method) ? NodeHooks.Abort : NodeHooks.None;
         hooks |= IsOverridden(((Action<TContext>)Exit).Method) ? NodeHooks.Exit : NodeHooks.None;
-        hooks |= IsOverridden(((Action)Reset).Method) ? NodeHooks.Reset : NodeHooks.None;
+        hooks |= IsOverridden(((Action<TContext>)Reset).Method) ? NodeHooks.Reset : NodeHooks.None;
         s_hooks[type] = hooks;
         return hooks;
     }

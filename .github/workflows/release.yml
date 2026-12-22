@@ -38,14 +38,14 @@ jobs:
       version-type: ${{ inputs.version-type || 'auto' }}
       version-suffix: ${{ inputs.environment == 'Development' && 'dev' || '' }}
       runs-on: ubuntu-latest
-      dotnet-project: src/GroveGames.BehaviourTree
+      dotnet-project: src/dotnet/GroveGames.BehaviourTree
       global-json-file: global.json
       directory-build-props: Directory.Build.props
       readme-file: README.md
       license-file: LICENSE
       agent-skills: skills
-      godot-addon: src/GroveGames.BehaviourTree.Godot/addons/GroveGames.BehaviourTree
-      unity-package: src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree
+      godot-addon: src/godot/GroveGames.BehaviourTree
+      unity-package: src/unity/com.grovegames.behaviourtree
       create-tag: true
       publish-github: ${{ inputs.environment != 'Development' }}
       publish-nuget: false

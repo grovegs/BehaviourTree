@@ -52,6 +52,7 @@ dotnet pack -c Release
 
 ## Architecture
 
+- `src/dotnet`, `src/unity` and `src/godot` hold the packages for each platform; `sandbox` has the same split
 - Core library targets: `net10.0` (AOT enabled) and `netstandard2.1`
 - `BehaviourNode<TContext>` owns the node lifecycle and records the state; nodes never set it themselves
 - `GroveGames.BehaviourTree.Generator` writes the builder methods for `[BehaviourNode]` classes and ships inside the core NuGet package

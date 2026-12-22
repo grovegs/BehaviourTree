@@ -20,4 +20,4 @@ jobs:
       dotnet-project: .
       dotnet-test-project: tests/GroveGames.BehaviourTree.Tests
       global-json-file: global.json
-      unity-package: src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree
+      unity-package: src/unity/com.grovegames.behaviourtree

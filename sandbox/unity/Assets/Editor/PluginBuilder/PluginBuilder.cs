@@ -10,7 +10,7 @@ namespace UnityApplication.Editor
     {
         private const string PluginFileName = "GroveGames.BehaviourTree.dll";
         private const string PluginPath = "Assets/Plugins/" + PluginFileName;
-        private const string ProjectPath = "../../src/GroveGames.BehaviourTree/GroveGames.BehaviourTree.csproj";
+        private const string ProjectPath = "../../src/dotnet/GroveGames.BehaviourTree/GroveGames.BehaviourTree.csproj";
 
         static PluginBuilder()
         {

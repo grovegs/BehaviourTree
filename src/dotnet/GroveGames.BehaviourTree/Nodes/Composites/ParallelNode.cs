@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Composites;
 
-internal sealed class ParallelNode<TContext> : Composite<TContext>
+internal sealed class ParallelNode : BehaviourNode
 {
     private readonly ParallelPolicy _policy;
 
@@ -9,18 +9,18 @@ internal sealed class ParallelNode<TContext> : Composite<TContext>
         _policy = policy;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
         var isAnyRunning = false;
         var isAnyFailed = false;
 
         for (var i = 0; i < ChildCount; i++)
         {
-            var state = GetChildState(i);
+            var state = GetStateOfChild(i);
 
             if (state is NodeState.None or NodeState.Running)
             {
-                state = TickChild(i, context, deltaTime);
+                state = RunChild(i, deltaTime);
             }
 
             switch (state)

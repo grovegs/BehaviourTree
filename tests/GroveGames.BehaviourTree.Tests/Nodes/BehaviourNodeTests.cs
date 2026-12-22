@@ -263,6 +263,32 @@ public sealed class BehaviourNodeTests
     }
 
     [Fact]
+    public void Tick_ExitThrowsWhileAFailedRunIsAborted_KeepsTheTreeUsable()
+    {
+        var agent = new TestAgent(static root => root.Add(new ThrowingTwiceNode()));
+        var tree = Start(agent);
+        Assert.Throws<InvalidOperationException>(() => tree.Tick(1f));
+
+        tree.Tick(1f);
+
+        Assert.Equal(["Tick", "Abort", "Exit", "Tick"], agent.Events);
+        Assert.Equal(NodeState.Running, tree.Root.State);
+    }
+
+    [Fact]
+    public void State_ReadInsideTick_IsRunning()
+    {
+        var node = new StateReadingNode();
+        var agent = new TestAgent(root => root.Sequence(sequence => sequence.Add(node)));
+        var tree = Start(agent);
+
+        tree.Tick(1f);
+
+        Assert.Equal(NodeState.Running, node.StateInTick);
+        Assert.Equal(NodeState.Success, node.State);
+    }
+
+    [Fact]
     public void Tick_HooksComeFromABaseClass_RunsThem()
     {
         var agent = new TestAgent(static root => root.Add(new InheritingNode()));
@@ -357,7 +383,7 @@ public sealed class BehaviourNodeTests
 
         protected override NodeState Tick(TestAgent context, float deltaTime)
         {
-            TickChild(0, context, deltaTime);
+            TickChild(0, deltaTime);
             return ++_tickCount < _duration ? NodeState.Running : NodeState.Success;
         }
 
@@ -479,13 +505,61 @@ public sealed class BehaviourNodeTests
         }
     }
 
+    private sealed class ThrowingTwiceNode : BehaviourNode<TestAgent>
+    {
+        private bool _hasTicked;
+        private bool _hasExited;
+
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            context.Events.Add("Tick");
+
+            if (!_hasTicked)
+            {
+                _hasTicked = true;
+                throw new InvalidOperationException("Tick");
+            }
+
+            return NodeState.Running;
+        }
+
+        protected override void Abort(TestAgent context)
+        {
+            context.Events.Add("Abort");
+        }
+
+        protected override void Exit(TestAgent context)
+        {
+            context.Events.Add("Exit");
+
+            if (!_hasExited)
+            {
+                _hasExited = true;
+                throw new InvalidOperationException("Exit");
+            }
+        }
+    }
+
+    private sealed class StateReadingNode : BehaviourNode<TestAgent>
+    {
+        private NodeState _stateInTick;
+
+        public NodeState StateInTick => _stateInTick;
+
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            _stateInTick = State;
+            return NodeState.Success;
+        }
+    }
+
     private sealed class CatchingDecorator : Decorator<TestAgent>
     {
         protected override NodeState Tick(TestAgent context, float deltaTime)
         {
             try
             {
-                return TickChild(context, deltaTime);
+                return TickChild(deltaTime);
             }
             catch (InvalidOperationException)
             {

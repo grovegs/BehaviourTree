@@ -118,6 +118,44 @@ public sealed class PrioritySelectorNodeTests
     }
 
     [Fact]
+    public void Tick_ConditionAfterANestedConditionIsFalse_DoesNotInterrupt()
+    {
+        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
+            .Sequence(static attack => attack
+                .Selector(static any => any.Condition(static _ => false).Condition(static _ => true))
+                .Inverter(static not => not.Condition(static agent => agent.IsReady))
+                .Condition(static agent => agent.IsReady)
+                .Add(new TestNode("attack", NodeState.Running)))
+            .Add(new TestNode("patrol", NodeState.Running))));
+        var tree = Start(agent);
+
+        tree.Tick(1f);
+        tree.Tick(1f);
+        agent.SetReady(true);
+        tree.Tick(1f);
+
+        Assert.Equal(["patrol.Enter", "patrol.Tick", "patrol.Tick", "patrol.Tick"], agent.Events);
+    }
+
+    [Fact]
+    public void Tick_HigherBranchHasAnInvertedCondition_InterruptsWhenItTurnsFalse()
+    {
+        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
+            .Sequence(static attack => attack
+                .Inverter(static not => not.Condition(static agent => agent.IsReady))
+                .Add(new TestNode("attack", NodeState.Running)))
+            .Add(new TestNode("patrol", NodeState.Running))));
+        agent.SetReady(true);
+        var tree = Start(agent);
+        tree.Tick(1f);
+        agent.SetReady(false);
+
+        tree.Tick(1f);
+
+        Assert.Equal(["patrol.Enter", "patrol.Tick", "patrol.Abort", "patrol.Exit", "attack.Enter", "attack.Tick"], agent.Events);
+    }
+
+    [Fact]
     public void Tick_HigherBranchIsASelectorWithAReadyChild_Interrupts()
     {
         var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector

@@ -1,21 +1,25 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class ConditionalNode<TContext> : Decorator<TContext>
+internal sealed class ConditionalNode<TContext> : BehaviourNode
 {
+    private readonly TContext _context;
     private readonly Func<TContext, bool> _condition;
 
-    public ConditionalNode(Func<TContext, bool> condition)
+    internal override bool IsCondition => HasOnlyConditions;
+
+    public ConditionalNode(TContext context, Func<TContext, bool> condition)
     {
+        _context = context;
         _condition = condition;
     }
 
-    internal override StartCheck CheckStart(TContext context)
+    internal override StartCheck CheckStart()
     {
-        return _condition(context) && GetChildNode(0).CheckStart(context) != StartCheck.Blocked ? StartCheck.Ready : StartCheck.Blocked;
+        return _condition(_context) && GetChildNode(0).CheckStart() != StartCheck.Blocked ? StartCheck.Ready : StartCheck.Blocked;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return _condition(context) ? TickChild(context, deltaTime) : NodeState.Failure;
+        return _condition(_context) ? RunOnlyChild(0, deltaTime) : NodeState.Failure;
     }
 }

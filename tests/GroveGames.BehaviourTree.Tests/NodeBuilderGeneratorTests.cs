@@ -89,7 +89,7 @@ public sealed class NodeBuilderGeneratorTests
             public sealed class TimeLimitNode<TContext> : Decorator<TContext> where TContext : class, ITimed
             {
                 public TimeLimitNode([NodeParameter] float limit, [NodeParameter] bool isStrict = false) { }
-                protected override NodeState Tick(TContext context, float deltaTime) => TickChild(context, deltaTime);
+                protected override NodeState Tick(TContext context, float deltaTime) => TickChild(deltaTime);
             }
 
             public sealed class Tree : BehaviourTree<TimedAgent>

@@ -229,12 +229,15 @@ root.PrioritySelector(static decide => decide
 
 The running child is aborted and exited before the higher one is entered. The check only looks at conditions and never enters a node:
 
-- `Condition` and `Conditional` are ready when their condition is true.
+- `Condition` is ready when its condition is true. `Conditional` is too, unless its child is blocked.
+- `Inverter` is ready when it wraps only conditions and they do not hold.
 - `Sequence` is ready when all of its leading conditions are true.
 - `Selector` and `PrioritySelector` are ready when one of their children is.
 - `Cooldown` and `SuccessOnce` are not ready while they block their child.
 
 Other nodes, custom ones included, do not interrupt on their own. Put them under a `Conditional`.
+
+A ready branch that fails right away still interrupts, so the lower branch starts again on every such tick. Put everything that decides whether a branch can run in its conditions.
 
 ## Custom Decorators and Composites
 
@@ -262,7 +265,7 @@ public sealed class TimeLimitNode<TContext> : Decorator<TContext>
 
     protected override NodeState Tick(TContext context, float deltaTime)
     {
-        return Time < _endTime ? TickChild(context, deltaTime) : NodeState.Failure;
+        return Time < _endTime ? TickChild(deltaTime) : NodeState.Failure;
     }
 }
 ```

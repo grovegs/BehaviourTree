@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class DelayerNode<TContext> : Decorator<TContext>
+internal sealed class DelayerNode : BehaviourNode
 {
     private readonly float _duration;
     private double _readyTime;
@@ -10,13 +10,18 @@ internal sealed class DelayerNode<TContext> : Decorator<TContext>
         _duration = duration;
     }
 
-    protected override void Enter(TContext context)
+    internal override NodeHooks GetHooks()
+    {
+        return NodeHooks.Enter;
+    }
+
+    internal override void InvokeEnter()
     {
         _readyTime = Time + _duration;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return Time < _readyTime ? NodeState.Running : TickChild(context, deltaTime);
+        return Time < _readyTime ? NodeState.Running : RunOnlyChild(0, deltaTime);
     }
 }

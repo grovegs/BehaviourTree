@@ -105,7 +105,7 @@ public sealed class NodeBuilderTests
     {
         protected override NodeState Tick(TestAgent context, float deltaTime)
         {
-            return TickChild(context, deltaTime);
+            return TickChild(deltaTime);
         }
     }
 

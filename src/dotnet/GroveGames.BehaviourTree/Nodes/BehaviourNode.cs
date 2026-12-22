@@ -1,16 +1,13 @@
-﻿using System.Collections.Concurrent;
-using System.Reflection;
+﻿using System.Runtime.CompilerServices;
 
 namespace GroveGames.BehaviourTree.Nodes;
 
-public abstract class BehaviourNode<TContext> : INode
+public abstract class BehaviourNode : INode
 {
     private const string TypeNameSuffix = "Node";
 
-    private static readonly ConcurrentDictionary<Type, NodeHooks> s_hooks = new();
-
-    private BehaviourNode<TContext>[] _children;
-    private BehaviourNode<TContext>? _parent;
+    private BehaviourNode[] _children;
+    private BehaviourNode? _parent;
     private TreeClock? _clock;
     private string _name;
     private NodeState _state;
@@ -20,15 +17,19 @@ public abstract class BehaviourNode<TContext> : INode
     private NodeHooks _branchHooks;
     private bool _mayHaveRunningChild;
     private bool _isPlainLeaf;
+    private bool _hasOnlyConditions;
 
     public string Name => _name;
     public NodeState State => IsInCurrentRun() ? _state : NodeState.None;
     public int ChildCount => _children.Length;
+    internal BehaviourNode[] Children => _children;
     internal int RunNumber => _run;
+    internal bool HasOnlyConditions => _hasOnlyConditions;
+    internal virtual bool IsCondition => false;
     internal bool IsRunning => _state == NodeState.Running;
     protected double Time => _clock!.Time;
 
-    protected BehaviourNode()
+    private protected BehaviourNode()
     {
         _children = [];
         _name = string.Empty;
@@ -39,6 +40,7 @@ public abstract class BehaviourNode<TContext> : INode
         _branchHooks = NodeHooks.None;
         _mayHaveRunningChild = false;
         _isPlainLeaf = false;
+        _hasOnlyConditions = false;
     }
 
     public INode GetChild(int index)
@@ -46,22 +48,27 @@ public abstract class BehaviourNode<TContext> : INode
         return _children[index];
     }
 
-    protected virtual void Enter(TContext context)
+    internal virtual void InvokeEnter()
     {
     }
 
-    protected abstract NodeState Tick(TContext context, float deltaTime);
+    internal abstract NodeState InvokeTick(float deltaTime);
 
-    protected virtual void Abort(TContext context)
+    internal virtual void InvokeAbort()
     {
     }
 
-    protected virtual void Exit(TContext context)
+    internal virtual void InvokeExit()
     {
     }
 
-    protected virtual void Reset()
+    internal virtual void InvokeReset()
     {
+    }
+
+    internal virtual NodeHooks GetHooks()
+    {
+        return NodeHooks.None;
     }
 
     internal void Attach(TreeClock clock, string? name)
@@ -78,15 +85,17 @@ public abstract class BehaviourNode<TContext> : INode
         _isPlainLeaf = _children.Length == 0 && (_hooks & ~NodeHooks.Reset) == NodeHooks.None;
     }
 
-    internal void SetChildren(BehaviourNode<TContext>[] children)
+    internal void SetChildren(BehaviourNode[] children)
     {
         _children = children;
         _isPlainLeaf &= children.Length == 0;
+        _hasOnlyConditions = children.Length > 0;
 
         for (var i = 0; i < children.Length; i++)
         {
             children[i]._parent = this;
             _branchHooks |= children[i]._branchHooks;
+            _hasOnlyConditions &= children[i].IsCondition;
         }
     }
 
@@ -101,38 +110,41 @@ public abstract class BehaviourNode<TContext> : INode
         return child._parentRun == _run ? child._state : NodeState.None;
     }
 
-    internal BehaviourNode<TContext> GetChildNode(int index)
+    internal BehaviourNode GetChildNode(int index)
     {
         return _children[index];
     }
 
-    internal NodeState Run(TContext context, float deltaTime)
+    internal NodeState Run(float deltaTime)
     {
         if (_state != NodeState.Running)
         {
-            Begin(context);
+            Begin();
         }
 
-        return Continue(context, deltaTime);
+        return Continue(deltaTime);
     }
 
-    private void Begin(TContext context)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Begin()
     {
         _state = NodeState.Running;
         _run++;
 
         if ((_hooks & NodeHooks.Enter) != NodeHooks.None)
         {
-            Enter(context);
+            InvokeEnter();
         }
     }
 
-    private NodeState Continue(TContext context, float deltaTime)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private NodeState Continue(float deltaTime)
     {
-        return Complete(Tick(context, deltaTime), context);
+        return Complete(InvokeTick(deltaTime));
     }
 
-    internal NodeState Complete(NodeState state, TContext context)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal NodeState Complete(NodeState state)
     {
         if (state != NodeState.Running)
         {
@@ -145,33 +157,33 @@ public abstract class BehaviourNode<TContext> : INode
 
             if (_mayHaveRunningChild || (_hooks & NodeHooks.Exit) != NodeHooks.None)
             {
-                Finish(context);
+                Finish();
             }
         }
 
         return state;
     }
 
-    internal NodeState RunChild(int index, TContext context, float deltaTime)
+    internal NodeState RunChild(int index, float deltaTime)
     {
         _mayHaveRunningChild = true;
-        return RunActiveChild(index, context, deltaTime);
+        return RunActiveChild(_children[index], deltaTime);
     }
 
-    internal NodeState RunActiveChild(int index, TContext context, float deltaTime)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal NodeState RunActiveChild(BehaviourNode child, float deltaTime)
     {
-        var child = _children[index];
-
         if (child._isPlainLeaf)
         {
-            var state = child.Tick(context, deltaTime);
+            child._parentRun = _run;
+            child._state = NodeState.Running;
+            var state = child.InvokeTick(deltaTime);
 
             if (state == NodeState.None)
             {
                 child.ThrowNoResult();
             }
 
-            child._parentRun = _run;
             child._state = state;
             return state;
         }
@@ -179,15 +191,15 @@ public abstract class BehaviourNode<TContext> : INode
         if (child._state != NodeState.Running)
         {
             child._parentRun = _run;
-            child.Begin(context);
+            child.Begin();
         }
 
-        return child.Continue(context, deltaTime);
+        return child.Continue(deltaTime);
     }
 
-    internal NodeState RunOnlyChild(int index, TContext context, float deltaTime)
+    internal NodeState RunOnlyChild(int index, float deltaTime)
     {
-        var state = RunChild(index, context, deltaTime);
+        var state = RunChild(index, deltaTime);
 
         if (state != NodeState.Running)
         {
@@ -197,27 +209,44 @@ public abstract class BehaviourNode<TContext> : INode
         return state;
     }
 
-    internal virtual StartCheck CheckStart(TContext context)
+    internal virtual StartCheck CheckStart()
     {
         return StartCheck.Unknown;
     }
 
-    internal virtual BehaviourNode<TContext> GetResumedNode()
+    internal StartCheck CheckAnyStart()
+    {
+        var result = StartCheck.Blocked;
+
+        for (var i = 0; i < ChildCount; i++)
+        {
+            var check = GetChildNode(i).CheckStart();
+
+            if (check == StartCheck.Ready)
+            {
+                return StartCheck.Ready;
+            }
+
+            if (check == StartCheck.Unknown)
+            {
+                result = StartCheck.Unknown;
+            }
+        }
+
+        return result;
+    }
+
+    internal virtual BehaviourNode GetResumedNode()
     {
         return this;
     }
 
-    internal NodeState TickResumed(TContext context, float deltaTime)
+    internal virtual NodeState CompleteResumed(NodeState state, float deltaTime)
     {
-        return Tick(context, deltaTime);
+        return Complete(state);
     }
 
-    internal virtual NodeState CompleteResumed(NodeState state, TContext context, float deltaTime)
-    {
-        return Complete(state, context);
-    }
-
-    internal void Interrupt(TContext context)
+    internal void Interrupt()
     {
         if (_state != NodeState.Running)
         {
@@ -231,23 +260,25 @@ public abstract class BehaviourNode<TContext> : INode
         }
 
         _state = NodeState.None;
-
         _mayHaveRunningChild = false;
 
         if (_children.Length == 0)
         {
-            AbortAndExit(context);
+            AbortAndExit();
             return;
         }
 
         try
         {
-            InterruptChildren(context, 0);
+            InterruptChildren(0);
         }
-        finally
+        catch
         {
-            AbortAndExit(context);
+            AbortAndExit();
+            throw;
         }
+
+        AbortAndExit();
     }
 
     internal void ResetBranch()
@@ -262,12 +293,24 @@ public abstract class BehaviourNode<TContext> : INode
 
         if ((_hooks & NodeHooks.Reset) != NodeHooks.None)
         {
-            Reset();
+            InvokeReset();
         }
 
         for (var i = 0; i < _children.Length; i++)
         {
             _children[i].ResetBranch();
+        }
+    }
+
+    internal void ResetChildBranch(int index)
+    {
+        try
+        {
+            _children[index].Interrupt();
+        }
+        finally
+        {
+            _children[index].ResetBranch();
         }
     }
 
@@ -291,52 +334,30 @@ public abstract class BehaviourNode<TContext> : INode
         return _parent is null || (_parentRun == _parent._run && _parent.IsInCurrentRun());
     }
 
-    private void Finish(TContext context)
+    private void Finish()
     {
         if (_mayHaveRunningChild)
         {
             _mayHaveRunningChild = false;
-            InterruptChildrenAndExit(context);
+            InterruptChildrenAndExit();
             return;
         }
 
-        Exit(context);
-    }
-
-    private NodeHooks GetHooks()
-    {
-        var type = GetType();
-
-        if (s_hooks.TryGetValue(type, out var hooks))
-        {
-            return hooks;
-        }
-
-        hooks |= IsOverridden(((Action<TContext>)Enter).Method) ? NodeHooks.Enter : NodeHooks.None;
-        hooks |= IsOverridden(((Action<TContext>)Abort).Method) ? NodeHooks.Abort : NodeHooks.None;
-        hooks |= IsOverridden(((Action<TContext>)Exit).Method) ? NodeHooks.Exit : NodeHooks.None;
-        hooks |= IsOverridden(((Action)Reset).Method) ? NodeHooks.Reset : NodeHooks.None;
-        s_hooks[type] = hooks;
-        return hooks;
-    }
-
-    private static bool IsOverridden(MethodInfo method)
-    {
-        return method.DeclaringType != typeof(BehaviourNode<TContext>);
+        InvokeExit();
     }
 
     private void ThrowNoResult()
     {
-        throw new InvalidOperationException($"{_name} returned {nameof(NodeState)}.{nameof(NodeState.None)} from {nameof(Tick)}. Return {nameof(NodeState.Running)}, {nameof(NodeState.Success)} or {nameof(NodeState.Failure)}.");
+        throw new InvalidOperationException($"{_name} returned {nameof(NodeState)}.{nameof(NodeState.None)} from Tick. Return {nameof(NodeState.Running)}, {nameof(NodeState.Success)} or {nameof(NodeState.Failure)}.");
     }
 
-    private void AbortAndExit(TContext context)
+    private void AbortAndExit()
     {
         if ((_hooks & NodeHooks.Abort) == NodeHooks.None)
         {
             if ((_hooks & NodeHooks.Exit) != NodeHooks.None)
             {
-                Exit(context);
+                InvokeExit();
             }
 
             return;
@@ -344,27 +365,33 @@ public abstract class BehaviourNode<TContext> : INode
 
         try
         {
-            Abort(context);
+            InvokeAbort();
         }
-        finally
+        catch
         {
-            Exit(context);
+            InvokeExit();
+            throw;
         }
+
+        InvokeExit();
     }
 
-    private void InterruptChildrenAndExit(TContext context)
+    private void InterruptChildrenAndExit()
     {
         try
         {
-            InterruptChildren(context, 0);
+            InterruptChildren(0);
         }
-        finally
+        catch
         {
-            Exit(context);
+            InvokeExit();
+            throw;
         }
+
+        InvokeExit();
     }
 
-    private void InterruptChildren(TContext context, int startIndex)
+    private void InterruptChildren(int startIndex)
     {
         var index = startIndex;
 
@@ -376,7 +403,7 @@ public abstract class BehaviourNode<TContext> : INode
 
                 if (child._state == NodeState.Running)
                 {
-                    child.Interrupt(context);
+                    child.Interrupt();
                 }
             }
         }
@@ -384,7 +411,7 @@ public abstract class BehaviourNode<TContext> : INode
         {
             if (index < _children.Length)
             {
-                InterruptChildren(context, index + 1);
+                InterruptChildren(index + 1);
             }
         }
     }

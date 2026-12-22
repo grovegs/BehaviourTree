@@ -1,9 +1,9 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class SucceederNode<TContext> : Decorator<TContext>
+internal sealed class SucceederNode : BehaviourNode
 {
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return TickChild(context, deltaTime) == NodeState.Running ? NodeState.Running : NodeState.Success;
+        return RunOnlyChild(0, deltaTime) == NodeState.Running ? NodeState.Running : NodeState.Success;
     }
 }

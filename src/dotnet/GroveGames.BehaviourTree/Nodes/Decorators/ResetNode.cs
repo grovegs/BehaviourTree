@@ -1,22 +1,24 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class ResetNode<TContext> : Decorator<TContext>
+internal sealed class ResetNode<TContext> : BehaviourNode
 {
+    private readonly TContext _context;
     private readonly Func<TContext, bool> _condition;
 
-    public ResetNode(Func<TContext, bool> condition)
+    public ResetNode(TContext context, Func<TContext, bool> condition)
     {
+        _context = context;
         _condition = condition;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        if (!_condition(context))
+        if (!_condition(_context))
         {
-            return TickChild(context, deltaTime);
+            return RunOnlyChild(0, deltaTime);
         }
 
-        ResetChild(context);
+        ResetChildBranch(0);
         return NodeState.Success;
     }
 }

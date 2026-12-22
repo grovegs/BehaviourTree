@@ -1,10 +1,27 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class InverterNode<TContext> : Decorator<TContext>
+internal sealed class InverterNode : BehaviourNode
 {
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override bool IsCondition => HasOnlyConditions;
+
+    internal override StartCheck CheckStart()
     {
-        return TickChild(context, deltaTime) switch
+        if (!HasOnlyConditions)
+        {
+            return StartCheck.Unknown;
+        }
+
+        return GetChildNode(0).CheckStart() switch
+        {
+            StartCheck.Ready => StartCheck.Blocked,
+            StartCheck.Blocked => StartCheck.Ready,
+            var check => check,
+        };
+    }
+
+    internal override NodeState InvokeTick(float deltaTime)
+    {
+        return RunOnlyChild(0, deltaTime) switch
         {
             NodeState.Success => NodeState.Failure,
             NodeState.Failure => NodeState.Success,

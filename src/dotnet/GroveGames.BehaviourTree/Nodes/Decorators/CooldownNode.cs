@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class CooldownNode<TContext> : Decorator<TContext>
+internal sealed class CooldownNode : BehaviourNode
 {
     private readonly float _duration;
     private double _readyTime;
@@ -10,19 +10,24 @@ internal sealed class CooldownNode<TContext> : Decorator<TContext>
         _duration = duration;
     }
 
-    internal override StartCheck CheckStart(TContext context)
+    internal override NodeHooks GetHooks()
     {
-        return Time < _readyTime ? StartCheck.Blocked : GetChildNode(0).CheckStart(context);
+        return NodeHooks.Reset;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override StartCheck CheckStart()
     {
-        if (ChildState != NodeState.Running && Time < _readyTime)
+        return Time < _readyTime ? StartCheck.Blocked : GetChildNode(0).CheckStart();
+    }
+
+    internal override NodeState InvokeTick(float deltaTime)
+    {
+        if (GetStateOfChild(0) != NodeState.Running && Time < _readyTime)
         {
             return NodeState.Failure;
         }
 
-        var state = TickChild(context, deltaTime);
+        var state = RunOnlyChild(0, deltaTime);
 
         if (state != NodeState.Running)
         {
@@ -32,7 +37,7 @@ internal sealed class CooldownNode<TContext> : Decorator<TContext>
         return state;
     }
 
-    protected override void Reset()
+    internal override void InvokeReset()
     {
         _readyTime = 0d;
     }

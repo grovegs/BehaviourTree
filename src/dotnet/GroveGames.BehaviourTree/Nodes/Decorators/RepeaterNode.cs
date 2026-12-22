@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class RepeaterNode<TContext> : Decorator<TContext>
+internal sealed class RepeaterNode : BehaviourNode
 {
     private readonly RepeatMode _mode;
     private readonly int _maxCount;
@@ -18,9 +18,9 @@ internal sealed class RepeaterNode<TContext> : Decorator<TContext>
         _maxCount = maxCount;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        var state = TickChild(context, deltaTime);
+        var state = RunOnlyChild(0, deltaTime);
 
         if (state == NodeState.Running)
         {

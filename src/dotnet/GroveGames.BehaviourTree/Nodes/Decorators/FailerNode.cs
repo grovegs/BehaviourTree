@@ -1,9 +1,9 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class FailerNode<TContext> : Decorator<TContext>
+internal sealed class FailerNode : BehaviourNode
 {
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return TickChild(context, deltaTime) == NodeState.Running ? NodeState.Running : NodeState.Failure;
+        return RunOnlyChild(0, deltaTime) == NodeState.Running ? NodeState.Running : NodeState.Failure;
     }
 }

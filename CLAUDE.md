@@ -54,7 +54,7 @@ dotnet pack -c Release
 
 - `src/dotnet`, `src/unity` and `src/godot` hold the packages for each platform; `sandbox` has the same split
 - Core library targets: `net10.0` (AOT enabled) and `netstandard2.1`
-- `BehaviourNode<TContext>` owns the node lifecycle and records the state; nodes never set it themselves
+- `BehaviourNode` owns the node lifecycle and records the state; nodes never set it themselves. It and the built-in nodes are not generic, because calls inside generic classes are slow on Mono and IL2CPP; `BehaviourNode<TContext>` only passes the context to custom nodes
 - `GroveGames.BehaviourTree.Generator` writes the builder methods for `[BehaviourNode]` classes and ships inside the core NuGet package
 - Unity integrations live in `Integrations/`, each with its own asmdef that compiles only when the other package is installed
 - Polyfills in `Polyfills/` folder for netstandard2.1 compatibility

@@ -1,16 +1,18 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class AbortNode<TContext> : Decorator<TContext>
+internal sealed class AbortNode<TContext> : BehaviourNode
 {
+    private readonly TContext _context;
     private readonly Func<TContext, bool> _condition;
 
-    public AbortNode(Func<TContext, bool> condition)
+    public AbortNode(TContext context, Func<TContext, bool> condition)
     {
+        _context = context;
         _condition = condition;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return _condition(context) ? NodeState.Success : TickChild(context, deltaTime);
+        return _condition(_context) ? NodeState.Success : RunOnlyChild(0, deltaTime);
     }
 }

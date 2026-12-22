@@ -1,27 +1,32 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class SuccessOnceNode<TContext> : Decorator<TContext>
+internal sealed class SuccessOnceNode : BehaviourNode
 {
     private bool _hasSucceeded;
 
-    internal override StartCheck CheckStart(TContext context)
+    internal override NodeHooks GetHooks()
     {
-        return _hasSucceeded ? StartCheck.Blocked : GetChildNode(0).CheckStart(context);
+        return NodeHooks.Reset;
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override StartCheck CheckStart()
+    {
+        return _hasSucceeded ? StartCheck.Blocked : GetChildNode(0).CheckStart();
+    }
+
+    internal override NodeState InvokeTick(float deltaTime)
     {
         if (_hasSucceeded)
         {
             return NodeState.Failure;
         }
 
-        var state = TickChild(context, deltaTime);
+        var state = RunOnlyChild(0, deltaTime);
         _hasSucceeded = state == NodeState.Success;
         return state;
     }
 
-    protected override void Reset()
+    internal override void InvokeReset()
     {
         _hasSucceeded = false;
     }

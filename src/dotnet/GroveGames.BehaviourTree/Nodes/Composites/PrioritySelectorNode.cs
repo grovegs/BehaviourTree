@@ -1,39 +1,43 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Composites;
 
-internal sealed class PrioritySelectorNode<TContext> : Composite<TContext>
+internal sealed class PrioritySelectorNode : BehaviourNode
 {
     private int _index;
 
-    internal override StartCheck CheckStart(TContext context)
+    internal override bool IsCondition => HasOnlyConditions;
+
+    internal override StartCheck CheckStart()
     {
-        return CheckAnyStart(context);
+        return CheckAnyStart();
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
         if (!IsChildRunning(_index))
         {
-            return TickFrom(0, context, deltaTime);
+            return TickFrom(0, deltaTime);
         }
 
         for (var i = 0; i < _index; i++)
         {
-            if (GetChildNode(i).CheckStart(context) == StartCheck.Ready)
+            if (GetChildNode(i).CheckStart() == StartCheck.Ready)
             {
-                AbortChild(_index, context);
-                return TickFrom(i, context, deltaTime);
+                GetChildNode(_index).Interrupt();
+                return TickFrom(i, deltaTime);
             }
         }
 
-        return TickFrom(_index, context, deltaTime);
+        return TickFrom(_index, deltaTime);
     }
 
-    private NodeState TickFrom(int index, TContext context, float deltaTime)
+    private NodeState TickFrom(int index, float deltaTime)
     {
-        for (var i = index; i < ChildCount; i++)
+        var children = Children;
+
+        for (var i = index; i < children.Length; i++)
         {
             _index = i;
-            var state = RunActiveChild(i, context, deltaTime);
+            var state = RunActiveChild(children[i], deltaTime);
 
             if (state != NodeState.Failure)
             {

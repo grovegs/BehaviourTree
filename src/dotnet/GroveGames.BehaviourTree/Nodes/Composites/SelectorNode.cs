@@ -1,36 +1,40 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Composites;
 
-internal sealed class SelectorNode<TContext> : Composite<TContext>
+internal sealed class SelectorNode : BehaviourNode
 {
     private int _index;
 
-    internal override StartCheck CheckStart(TContext context)
+    internal override bool IsCondition => HasOnlyConditions;
+
+    internal override StartCheck CheckStart()
     {
-        return CheckAnyStart(context);
+        return CheckAnyStart();
     }
 
-    internal override BehaviourNode<TContext> GetResumedNode()
+    internal override BehaviourNode GetResumedNode()
     {
         return GetChildNode(_index).GetResumedNode();
     }
 
-    internal override NodeState CompleteResumed(NodeState state, TContext context, float deltaTime)
+    internal override NodeState CompleteResumed(NodeState state, float deltaTime)
     {
-        state = GetChildNode(_index).CompleteResumed(state, context, deltaTime);
-        return Complete(state == NodeState.Failure ? TickFrom(_index + 1, context, deltaTime) : state, context);
+        state = GetChildNode(_index).CompleteResumed(state, deltaTime);
+        return Complete(state == NodeState.Failure ? TickFrom(_index + 1, deltaTime) : state);
     }
 
-    protected override NodeState Tick(TContext context, float deltaTime)
+    internal override NodeState InvokeTick(float deltaTime)
     {
-        return TickFrom(IsChildRunning(_index) ? _index : 0, context, deltaTime);
+        return TickFrom(IsChildRunning(_index) ? _index : 0, deltaTime);
     }
 
-    private NodeState TickFrom(int index, TContext context, float deltaTime)
+    private NodeState TickFrom(int index, float deltaTime)
     {
-        for (var i = index; i < ChildCount; i++)
+        var children = Children;
+
+        for (var i = index; i < children.Length; i++)
         {
             _index = i;
-            var state = RunActiveChild(i, context, deltaTime);
+            var state = RunActiveChild(children[i], deltaTime);
 
             if (state != NodeState.Failure)
             {

@@ -1,54 +1,21 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-public abstract class Decorator : BehaviourNode, IParent
+public abstract class Decorator<TContext> : BehaviourNode<TContext>
 {
-    private INode _child;
+    protected NodeState ChildState => GetStateOfChild(0);
 
-    public Decorator(string? name = null) : base(name)
+    protected NodeState TickChild(float deltaTime)
     {
-        _child = Empty;
+        return RunOnlyChild(0, deltaTime);
     }
 
-    public override NodeState Evaluate(float deltaTime)
+    protected void AbortChild()
     {
-        return _child.Evaluate(deltaTime);
+        GetChildNode(0).Interrupt();
     }
 
-    public override void StartEvaluate()
+    protected void ResetChild()
     {
-        _child.StartEvaluate();
-    }
-
-    public override void EndEvaluate()
-    {
-        _child.EndEvaluate();
-    }
-
-    public override void Reset()
-    {
-        _child.Reset();
-    }
-
-    public override void Abort()
-    {
-        _child.Abort();
-    }
-
-    public IParent Attach(INode node)
-    {
-        if (_child != Empty)
-        {
-            throw new ChildAlreadyAttachedException();
-        }
-
-        node.SetParent(this);
-        _child = node;
-        return this;
-    }
-
-    public IParent Attach(IChildTree tree)
-    {
-        tree.SetupTree(this);
-        return this;
+        ResetChildBranch(0);
     }
 }

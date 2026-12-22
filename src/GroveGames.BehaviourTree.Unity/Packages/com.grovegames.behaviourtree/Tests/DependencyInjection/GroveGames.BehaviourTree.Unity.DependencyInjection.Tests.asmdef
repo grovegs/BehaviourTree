@@ -1,0 +1,37 @@
+{
+    "name": "GroveGames.BehaviourTree.Unity.DependencyInjection.Tests",
+    "rootNamespace": "GroveGames.BehaviourTree.Unity.DependencyInjection.Tests",
+    "references": [
+        "GUID:0acc523941302664db1f4e527237feb3",
+        "GUID:1579a5f688ce34f3c8114af27c43213d",
+        "GUID:d11fe6a1945e147a08cb6bd7eea051a8",
+        "GUID:680da9f8e63646ddb3c20c2f4045387d",
+        "GUID:9d8d0fb5d2ded4239927aac80a0cd26c",
+        "GUID:6c306e23946f7466c9187a4387a5baca"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "GroveGames.BehaviourTree.dll",
+        "GroveGames.DependencyInjection.dll",
+        "GroveGames.DeveloperTools.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "GROVEGAMES_DEPENDENCYINJECTION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.grovegames.dependencyinjection",
+            "expression": "0.11.0",
+            "define": "GROVEGAMES_DEPENDENCYINJECTION"
+        }
+    ],
+    "noEngineReferences": false
+}

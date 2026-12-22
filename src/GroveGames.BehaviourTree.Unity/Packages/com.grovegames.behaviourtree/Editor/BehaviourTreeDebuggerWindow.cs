@@ -1,37 +1,34 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
-
+using System.Linq;
+using GroveGames.BehaviourTree.Nodes;
 using UnityEditor;
-
 using UnityEngine;
 
 namespace GroveGames.BehaviourTree.Unity.Editor
 {
     public sealed class BehaviourTreeDebuggerWindow : EditorWindow
     {
-        private const float MIN_LEFT_PANEL_WIDTH = 150f;
-        private const float SPLITTER_WIDTH = 4f;
-        private const float NODE_WIDTH = 180f;
-        private const float NODE_HEIGHT = 40f;
-        private const float HORIZONTAL_SPACING = 60f;
-        private const float VERTICAL_SPACING = 20f;
+        private const float MinLeftPanelWidth = 150f;
+        private const float SplitterWidth = 4f;
+        private const float NodeWidth = 180f;
+        private const float NodeHeight = 40f;
+        private const float HorizontalSpacing = 60f;
+        private const float VerticalSpacing = 20f;
 
         [SerializeField] private float _leftPanelWidth = 250f;
 
-        private List<BehaviourTreeMono> _controllers = new();
-        private BehaviourTreeMono _selectedController;
+        private IBehaviourTree? _selectedTree;
         private Vector2 _leftPanelScroll;
         private Vector2 _treePanelScroll;
         private bool _isResizingLeftPanel;
 
-        private GUIStyle _nodeStyleRunning;
-        private GUIStyle _nodeStyleSuccess;
-        private GUIStyle _nodeStyleFailure;
-        private GUIStyle _nodeStyleDefault;
-        private GUIStyle _selectedButtonStyle;
-        private GUIStyle _controllerButtonStyle;
-        private GUIStyle _orderStyle;
+        private GUIStyle _nodeStyleRunning = null!;
+        private GUIStyle _nodeStyleSuccess = null!;
+        private GUIStyle _nodeStyleFailure = null!;
+        private GUIStyle _nodeStyleDefault = null!;
+        private GUIStyle _selectedButtonStyle = null!;
+        private GUIStyle _treeButtonStyle = null!;
+        private GUIStyle _orderStyle = null!;
 
         private bool _stylesInitialized;
 
@@ -42,65 +39,8 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             window.minSize = new Vector2(800, 400);
         }
 
-        private void OnEnable()
-        {
-            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
-            EditorApplication.hierarchyChanged += RefreshControllerList;
-            RefreshControllerList();
-        }
-
-        private void OnDisable()
-        {
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-            EditorApplication.hierarchyChanged -= RefreshControllerList;
-        }
-
-        private void OnPlayModeStateChanged(PlayModeStateChange state)
-        {
-            RefreshControllerList();
-            Repaint();
-        }
-
-        private void RefreshControllerList()
-        {
-            _controllers.Clear();
-            var found = FindObjectsByType<BehaviourTreeMono>(FindObjectsSortMode.None);
-            _controllers.AddRange(found);
-            _controllers.Sort(CompareControllersByPath);
-
-            if (_selectedController != null && !_controllers.Contains(_selectedController))
-            {
-                _selectedController = null;
-            }
-        }
-
-        private static int CompareControllersByPath(BehaviourTreeMono a, BehaviourTreeMono b)
-        {
-            if (a == null || b == null)
-            {
-                return a == null ? (b == null ? 0 : 1) : -1;
-            }
-
-            return string.Compare(GetHierarchyPath(a.transform), GetHierarchyPath(b.transform), StringComparison.Ordinal);
-        }
-
-        private static string GetHierarchyPath(Transform transform)
-        {
-            var path = transform.name;
-            var current = transform.parent;
-
-            while (current != null)
-            {
-                path = current.name + " / " + path;
-                current = current.parent;
-            }
-
-            return path;
-        }
-
         private void InitStyles()
         {
-            // Textures can be destroyed on play mode change / domain reload; re-init when they are gone
             if (_stylesInitialized && _nodeStyleDefault != null && _nodeStyleDefault.normal.background != null)
             {
                 return;
@@ -111,13 +51,13 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             _nodeStyleFailure = CreateNodeStyle(new Color(0.9f, 0.3f, 0.3f));
             _nodeStyleDefault = CreateNodeStyle(new Color(0.4f, 0.4f, 0.4f));
 
-            _controllerButtonStyle = new GUIStyle(EditorStyles.miniButton)
+            _treeButtonStyle = new GUIStyle(EditorStyles.miniButton)
             {
                 alignment = TextAnchor.MiddleLeft,
                 padding = new RectOffset(8, 8, 0, 0)
             };
 
-            _selectedButtonStyle = new GUIStyle(_controllerButtonStyle)
+            _selectedButtonStyle = new GUIStyle(_treeButtonStyle)
             {
                 normal =
                 {
@@ -171,6 +111,11 @@ namespace GroveGames.BehaviourTree.Unity.Editor
         {
             InitStyles();
 
+            if (_selectedTree != null && !UnityBehaviourTreeFactory.Tracer.Trees.Contains(_selectedTree))
+            {
+                _selectedTree = null;
+            }
+
             EditorGUILayout.BeginHorizontal();
 
             DrawLeftPanel();
@@ -189,39 +134,27 @@ namespace GroveGames.BehaviourTree.Unity.Editor
         {
             EditorGUILayout.BeginVertical(GUILayout.Width(_leftPanelWidth));
 
-            EditorGUILayout.LabelField($"Behaviour Trees ({_controllers.Count})", EditorStyles.boldLabel);
+            var trees = UnityBehaviourTreeFactory.Tracer.Trees;
+            EditorGUILayout.LabelField($"Behaviour Trees ({trees.Count})", EditorStyles.boldLabel);
             EditorGUILayout.Space(5);
 
-            if (GUILayout.Button("Refresh", GUILayout.Height(25)))
+            if (trees.Count == 0)
             {
-                RefreshControllerList();
-            }
-
-            EditorGUILayout.Space(10);
-
-            if (_controllers.Count == 0)
-            {
-                EditorGUILayout.HelpBox("No BehaviourTreeMono found in scene.", MessageType.Info);
+                DrawNoTrees();
             }
             else
             {
                 _leftPanelScroll = EditorGUILayout.BeginScrollView(_leftPanelScroll);
 
-                foreach (var controller in _controllers)
+                for (var i = 0; i < trees.Count; i++)
                 {
-                    if (controller == null)
-                    {
-                        continue;
-                    }
+                    var tree = trees[i];
+                    var style = _selectedTree == tree ? _selectedButtonStyle : _treeButtonStyle;
+                    var label = $"{i + 1}. {tree.Name}";
 
-                    var isSelected = _selectedController == controller;
-                    var style = isSelected ? _selectedButtonStyle : _controllerButtonStyle;
-                    var path = GetHierarchyPath(controller.transform);
-
-                    if (GUILayout.Button(new GUIContent(path, path), style, GUILayout.Height(28)))
+                    if (GUILayout.Button(new GUIContent(label, label), style, GUILayout.Height(28)))
                     {
-                        _selectedController = controller;
-                        Selection.activeGameObject = controller.gameObject;
+                        _selectedTree = tree;
                     }
                 }
 
@@ -231,9 +164,25 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             EditorGUILayout.EndVertical();
         }
 
+        private static void DrawNoTrees()
+        {
+            if (UnityBehaviourTreeSettings.GetOrCreate().IsTracingEnabled)
+            {
+                EditorGUILayout.HelpBox("No behaviour tree is running. Trees are listed while they run in Play Mode.", MessageType.Info);
+                return;
+            }
+
+            EditorGUILayout.HelpBox("Turn on Tracing Enabled in the settings, then enter Play Mode.", MessageType.Info);
+
+            if (GUILayout.Button("Open Settings", GUILayout.Height(25)))
+            {
+                SettingsService.OpenProjectSettings(BehaviourTreeSettingsProvider.SettingsPath);
+            }
+        }
+
         private void DrawSplitter()
         {
-            var rect = GUILayoutUtility.GetRect(SPLITTER_WIDTH, 0, GUILayout.Width(SPLITTER_WIDTH), GUILayout.ExpandHeight(true));
+            var rect = GUILayoutUtility.GetRect(SplitterWidth, 0, GUILayout.Width(SplitterWidth), GUILayout.ExpandHeight(true));
             EditorGUI.DrawRect(new Rect(rect.x + (rect.width - 1f) / 2f, rect.y, 1f, rect.height), new Color(0.2f, 0.2f, 0.2f));
             EditorGUIUtility.AddCursorRect(rect, MouseCursor.ResizeHorizontal);
 
@@ -246,7 +195,7 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                     break;
 
                 case EventType.MouseDrag when _isResizingLeftPanel:
-                    _leftPanelWidth = Mathf.Clamp(currentEvent.mousePosition.x, MIN_LEFT_PANEL_WIDTH, position.width - MIN_LEFT_PANEL_WIDTH);
+                    _leftPanelWidth = Mathf.Clamp(currentEvent.mousePosition.x, MinLeftPanelWidth, position.width - MinLeftPanelWidth);
                     currentEvent.Use();
                     Repaint();
                     break;
@@ -263,37 +212,16 @@ namespace GroveGames.BehaviourTree.Unity.Editor
         {
             EditorGUILayout.BeginVertical();
 
-            if (_selectedController == null)
+            if (_selectedTree == null)
             {
-                EditorGUILayout.HelpBox("Select a behaviour tree from the list.", MessageType.Info);
+                EditorGUILayout.HelpBox("Select a running behaviour tree from the list.", MessageType.Info);
                 EditorGUILayout.EndVertical();
                 return;
             }
 
-            if (!Application.isPlaying)
-            {
-                EditorGUILayout.HelpBox("Enter Play Mode to see the behaviour tree visualization.", MessageType.Warning);
-                EditorGUILayout.EndVertical();
-                return;
-            }
+            var treeData = CreateNodeData(_selectedTree.Root, null);
 
-            var behaviourTree = _selectedController.Tree;
-            if (behaviourTree == null)
-            {
-                EditorGUILayout.HelpBox("BehaviourTree is not initialized.", MessageType.Warning);
-                EditorGUILayout.EndVertical();
-                return;
-            }
-
-            var treeData = ExtractTreeData(behaviourTree);
-            if (treeData == null)
-            {
-                EditorGUILayout.HelpBox("Could not extract tree data. Check if the BehaviourTree has a valid root.", MessageType.Error);
-                EditorGUILayout.EndVertical();
-                return;
-            }
-
-            DrawTreeHeader();
+            DrawTreeHeader(_selectedTree);
 
             CalculateActivePath(treeData);
 
@@ -304,8 +232,8 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             float contentHeight = 0f;
             foreach (var pos in positions.Values)
             {
-                contentWidth = Mathf.Max(contentWidth, pos.x + NODE_WIDTH);
-                contentHeight = Mathf.Max(contentHeight, pos.y + NODE_HEIGHT);
+                contentWidth = Mathf.Max(contentWidth, pos.x + NodeWidth);
+                contentHeight = Mathf.Max(contentHeight, pos.y + NodeHeight);
             }
 
             contentWidth += 20f;
@@ -326,10 +254,10 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             EditorGUILayout.EndVertical();
         }
 
-        private void DrawTreeHeader()
+        private static void DrawTreeHeader(IBehaviourTree tree)
         {
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-            GUILayout.Label(GetHierarchyPath(_selectedController.transform), EditorStyles.boldLabel);
+            GUILayout.Label(tree.Name, EditorStyles.boldLabel);
             GUILayout.FlexibleSpace();
             EditorGUILayout.EndHorizontal();
         }
@@ -357,79 +285,27 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             GUILayout.Space(10);
         }
 
-        private NodeData ExtractTreeData(object behaviourTree)
+        private static NodeData CreateNodeData(INode node, NodeData? parent)
         {
-            try
-            {
-                var rootProperty = behaviourTree.GetType().GetProperty("Root", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                if (rootProperty == null)
-                {
-                    return null;
-                }
+            var isReached = parent == null || parent.State != NodeState.None;
+            var data = new NodeData(node.Name, isReached ? node.State : NodeState.None, parent);
 
-                var root = rootProperty.GetValue(behaviourTree);
-                if (root == null)
-                {
-                    return null;
-                }
-
-                return ExtractNodeData(root, 0);
-            }
-            catch (Exception e)
+            for (var i = 0; i < node.ChildCount; i++)
             {
-                Debug.LogError($"Error extracting tree data: {e.Message}");
-                return null;
-            }
-        }
-
-        private NodeData ExtractNodeData(object node, int depth, NodeData parent = null)
-        {
-            if (node == null)
-            {
-                return null;
+                data.Children.Add(CreateNodeData(node.GetChild(i), data));
             }
 
-            var nodeData = new NodeData
-            {
-                Name = GetNodeName(node),
-                State = GetNodeState(node),
-                Depth = depth,
-                Children = new List<NodeData>(),
-                Parent = parent
-            };
-
-            var children = GetNodeChildren(node);
-            if (children != null)
-            {
-                foreach (var child in children)
-                {
-                    var childData = ExtractNodeData(child, depth + 1, nodeData);
-                    if (childData != null)
-                    {
-                        nodeData.Children.Add(childData);
-                    }
-                }
-            }
-
-            return nodeData;
+            return data;
         }
 
         private void CalculateActivePath(NodeData root)
         {
-            // First, correct stale states (children of non-running parents should not show as running)
-            CorrectStaleStates(root);
-
-            // Reset all nodes
-            ResetActivePath(root);
-
-            // Find the deepest running or most recently evaluated node
             var activeLeaf = FindActiveLeaf(root);
             if (activeLeaf == null)
             {
                 return;
             }
 
-            // Mark path from active leaf to root
             var current = activeLeaf;
             while (current != null)
             {
@@ -437,85 +313,35 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                 current = current.Parent;
             }
 
-            // Calculate evaluation order
             var order = 1;
             CalculateEvaluationOrder(root, ref order);
         }
 
-        private void CorrectStaleStates(NodeData node, bool parentIsActive = true)
+        private static NodeData? FindActiveLeaf(NodeData root)
         {
-            // If parent is not active (Failure, None, or Success without Running children),
-            // then this node's Running state is stale
-            if (!parentIsActive && node.State == NodeState.Running)
-            {
-                node.State = NodeState.None;
-            }
-
-            // Determine if this node is "active" for its children
-            // A node is active if it's Running, or if it's the root
-            var isActiveForChildren = node.State == NodeState.Running || node.Parent == null;
-
-            // For Selector/Sequence that succeeded, only the path that led to success is valid
-            // Children showing Running when parent is Success are stale
-            if (node.State == NodeState.Success || node.State == NodeState.Failure || node.State == NodeState.None)
-            {
-                isActiveForChildren = false;
-            }
-
-            foreach (var child in node.Children)
-            {
-                CorrectStaleStates(child, isActiveForChildren);
-            }
-        }
-
-        private void ResetActivePath(NodeData node)
-        {
-            node.IsOnActivePath = false;
-            node.EvaluationOrder = 0;
-            foreach (var child in node.Children)
-            {
-                ResetActivePath(child);
-            }
-        }
-
-        private NodeData FindActiveLeaf(NodeData node)
-        {
-            // Only follow SUCCESS or RUNNING paths - FAILURE means "tried and failed, moved on"
-            if (node.State != NodeState.Success && node.State != NodeState.Running)
+            if (root.State != NodeState.Running && root.State != NodeState.Success)
             {
                 return null;
             }
 
-            // If this node is RUNNING, it's the active leaf
-            if (node.State == NodeState.Running)
+            var leaf = root;
+
+            while (FindLastChild(leaf, leaf.State) is { } child)
             {
-                // But first check if any child is also running (deeper in the tree)
-                foreach (var child in node.Children)
-                {
-                    var result = FindActiveLeaf(child);
-                    if (result != null)
-                    {
-                        return result;
-                    }
-                }
-                // No running child, this is the active leaf
-                return node;
+                leaf = child;
             }
 
-            // For SUCCESS nodes, check children for RUNNING or SUCCESS
-            foreach (var child in node.Children)
-            {
-                var result = FindActiveLeaf(child);
-                if (result != null)
-                {
-                    return result;
-                }
-            }
+            return leaf;
+        }
 
-            // SUCCESS leaf node (no children or all children are None/Failure)
-            if (node.Children.Count == 0 || node.Children.TrueForAll(c => c.State == NodeState.None || c.State == NodeState.Failure))
+        private static NodeData? FindLastChild(NodeData node, NodeState state)
+        {
+            for (var i = node.Children.Count - 1; i >= 0; i--)
             {
-                return node;
+                if (node.Children[i].State == state)
+                {
+                    return node.Children[i];
+                }
             }
 
             return null;
@@ -534,183 +360,10 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             }
         }
 
-        private string GetNodeName(object node)
-        {
-            var typeName = node.GetType().Name;
-
-            var nameProperty = node.GetType().GetProperty("Name", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (nameProperty != null)
-            {
-                var name = nameProperty.GetValue(node) as string;
-                if (!string.IsNullOrEmpty(name))
-                {
-                    return name;
-                }
-            }
-
-            return typeName;
-        }
-
-        private NodeState GetNodeState(object node)
-        {
-            // Try property first
-            var stateProperty = FindPropertyInHierarchy(node.GetType(), "State");
-            if (stateProperty != null)
-            {
-                var state = stateProperty.GetValue(node);
-                return ParseNodeState(state);
-            }
-
-            // Try _nodeState field (used in GroveGames.BehaviourTree)
-            var nodeStateField = FindFieldInHierarchy(node.GetType(), "_nodeState");
-            if (nodeStateField != null)
-            {
-                var stateValue = nodeStateField.GetValue(node);
-                return ParseNodeState(stateValue);
-            }
-
-            // Try _state field
-            var stateField = FindFieldInHierarchy(node.GetType(), "_state");
-            if (stateField != null)
-            {
-                var stateValue = stateField.GetValue(node);
-                return ParseNodeState(stateValue);
-            }
-
-            return NodeState.None;
-        }
-
-        private NodeState ParseNodeState(object state)
-        {
-            if (state == null)
-            {
-                return NodeState.None;
-            }
-
-            var stateStr = state.ToString().ToLower();
-            return stateStr switch
-            {
-                "running" => NodeState.Running,
-                "success" => NodeState.Success,
-                "failure" => NodeState.Failure,
-                _ => NodeState.None
-            };
-        }
-
-        private IEnumerable<object> GetNodeChildren(object node)
-        {
-            // Try to find _children field (for Composite nodes like Selector, Sequence)
-            var childrenField = FindFieldInHierarchy(node.GetType(), "_children");
-            if (childrenField != null)
-            {
-                var children = childrenField.GetValue(node);
-                if (children is System.Collections.IEnumerable enumerable)
-                {
-                    foreach (var child in enumerable)
-                    {
-                        if (IsValidNode(child))
-                        {
-                            yield return child;
-                        }
-                    }
-                    yield break;
-                }
-            }
-
-            // Try to find Children property
-            var childrenProperty = FindPropertyInHierarchy(node.GetType(), "Children");
-            if (childrenProperty != null)
-            {
-                var children = childrenProperty.GetValue(node);
-                if (children is System.Collections.IEnumerable enumerable)
-                {
-                    foreach (var child in enumerable)
-                    {
-                        if (IsValidNode(child))
-                        {
-                            yield return child;
-                        }
-                    }
-                    yield break;
-                }
-            }
-
-            // Try to find _child field (for Decorator nodes like Conditional, Succeeder)
-            var childField = FindFieldInHierarchy(node.GetType(), "_child");
-            if (childField != null)
-            {
-                var child = childField.GetValue(node);
-                if (IsValidNode(child))
-                {
-                    yield return child;
-                }
-                yield break;
-            }
-
-            // Try to find Child property
-            var childProperty = FindPropertyInHierarchy(node.GetType(), "Child");
-            if (childProperty != null)
-            {
-                var child = childProperty.GetValue(node);
-                if (IsValidNode(child))
-                {
-                    yield return child;
-                }
-            }
-        }
-
-        private FieldInfo FindFieldInHierarchy(Type type, string fieldName)
-        {
-            var currentType = type;
-            while (currentType != null && currentType != typeof(object))
-            {
-                var field = currentType.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                if (field != null)
-                {
-                    return field;
-                }
-                currentType = currentType.BaseType;
-            }
-            return null;
-        }
-
-        private PropertyInfo FindPropertyInHierarchy(Type type, string propertyName)
-        {
-            var currentType = type;
-            while (currentType != null && currentType != typeof(object))
-            {
-                var property = currentType.GetProperty(propertyName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                if (property != null)
-                {
-                    return property;
-                }
-                currentType = currentType.BaseType;
-            }
-            return null;
-        }
-
-        private bool IsValidNode(object node)
-        {
-            if (node == null)
-            {
-                return false;
-            }
-
-            // Filter out BehaviourNode.Empty and similar empty/null object patterns
-            var typeName = node.GetType().Name;
-            if (typeName.Contains("Empty") || typeName.Contains("Null") || typeName == "EmptyNode")
-            {
-                return false;
-            }
-
-            return true;
-        }
-
         private void DrawTreeVisualization(Dictionary<NodeData, Vector2> positions, float verticalOffset)
         {
             var offset = new Vector2(0f, verticalOffset);
 
-            // Draw connections - inactive first, then active on top
             foreach (var kvp in positions)
             {
                 var node = kvp.Key;
@@ -721,14 +374,13 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                     if (positions.TryGetValue(child, out var childPos))
                     {
                         var isActivePath = node.IsOnActivePath && child.IsOnActivePath;
-                        if (isActivePath) continue; // Draw active paths later
+                        if (isActivePath) continue;
 
                         DrawConnection(pos, childPos + offset, new Color(0.4f, 0.4f, 0.4f), 2f);
                     }
                 }
             }
 
-            // Draw active path connections on top with glow effect
             foreach (var kvp in positions)
             {
                 var node = kvp.Key;
@@ -741,23 +393,20 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                         var isActivePath = node.IsOnActivePath && child.IsOnActivePath;
                         if (!isActivePath) continue;
 
-                        // Glow effect - draw wider line behind
                         var glowColor = new Color(0.3f, 0.8f, 1f, 0.3f);
                         DrawConnection(pos, childPos + offset, glowColor, 8f);
 
-                        // Main active path line
                         var activeColor = new Color(0.3f, 0.8f, 1f);
                         DrawConnection(pos, childPos + offset, activeColor, 3f);
                     }
                 }
             }
 
-            // Draw nodes
             foreach (var kvp in positions)
             {
                 var node = kvp.Key;
                 var pos = kvp.Value + offset;
-                var nodeRect = new Rect(pos.x, pos.y, NODE_WIDTH, NODE_HEIGHT);
+                var nodeRect = new Rect(pos.x, pos.y, NodeWidth, NodeHeight);
 
                 var style = node.State switch
                 {
@@ -767,14 +416,12 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                     _ => _nodeStyleDefault
                 };
 
-                // Draw glow for active path nodes
                 if (node.IsOnActivePath && node.State != NodeState.None)
                 {
                     var glowRect = new Rect(nodeRect.x - 3, nodeRect.y - 3, nodeRect.width + 6, nodeRect.height + 6);
                     EditorGUI.DrawRect(glowRect, new Color(0.3f, 0.8f, 1f, 0.4f));
                 }
 
-                // Pulsing effect for Running nodes
                 if (node.State == NodeState.Running)
                 {
                     var pulse = Mathf.Sin((float)EditorApplication.timeSinceStartup * 4f) * 0.5f + 0.5f;
@@ -785,7 +432,6 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
                 GUI.Box(nodeRect, node.Name, style);
 
-                // State indicator
                 var indicatorRect = new Rect(nodeRect.x + 5, nodeRect.y + 5, 10, 10);
                 var indicatorColor = node.State switch
                 {
@@ -796,7 +442,6 @@ namespace GroveGames.BehaviourTree.Unity.Editor
                 };
                 EditorGUI.DrawRect(indicatorRect, indicatorColor);
 
-                // Evaluation order number
                 if (node.EvaluationOrder > 0)
                 {
                     var orderRect = new Rect(nodeRect.xMax - 20, nodeRect.y + 5, 15, 15);
@@ -808,8 +453,8 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
         private void DrawConnection(Vector2 startPos, Vector2 endPos, Color color, float width)
         {
-            var startPoint = new Vector3(startPos.x + NODE_WIDTH, startPos.y + NODE_HEIGHT / 2, 0);
-            var endPoint = new Vector3(endPos.x, endPos.y + NODE_HEIGHT / 2, 0);
+            var startPoint = new Vector3(startPos.x + NodeWidth, startPos.y + NodeHeight / 2, 0);
+            var endPoint = new Vector3(endPos.x, endPos.y + NodeHeight / 2, 0);
             var midX = (startPoint.x + endPoint.x) / 2;
 
             Handles.BeginGUI();
@@ -825,12 +470,12 @@ namespace GroveGames.BehaviourTree.Unity.Editor
 
         private float CalculateNodePositions(NodeData node, Dictionary<NodeData, Vector2> positions, int depth, float yOffset)
         {
-            var x = 20 + depth * (NODE_WIDTH + HORIZONTAL_SPACING);
+            var x = 20 + depth * (NodeWidth + HorizontalSpacing);
 
             if (node.Children.Count == 0)
             {
                 positions[node] = new Vector2(x, yOffset);
-                return yOffset + NODE_HEIGHT + VERTICAL_SPACING;
+                return yOffset + NodeHeight + VerticalSpacing;
             }
 
             var startY = yOffset;
@@ -850,23 +495,22 @@ namespace GroveGames.BehaviourTree.Unity.Editor
             return currentY;
         }
 
-        private class NodeData
+        private sealed class NodeData
         {
-            public string Name;
-            public NodeState State;
-            public int Depth;
-            public List<NodeData> Children;
-            public NodeData Parent;
+            public readonly string Name;
+            public readonly NodeState State;
+            public readonly NodeData? Parent;
+            public readonly List<NodeData> Children;
             public bool IsOnActivePath;
             public int EvaluationOrder;
-        }
 
-        private enum NodeState
-        {
-            None,
-            Running,
-            Success,
-            Failure
+            public NodeData(string name, NodeState state, NodeData? parent)
+            {
+                Name = name;
+                State = state;
+                Parent = parent;
+                Children = new List<NodeData>();
+            }
         }
     }
 }

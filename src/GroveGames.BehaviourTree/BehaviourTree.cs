@@ -2,58 +2,49 @@
 
 namespace GroveGames.BehaviourTree;
 
-public abstract class BehaviourTree : ITree
+public abstract class BehaviourTree<TContext> : IBehaviourTree
 {
-    private bool _isEnabled;
-    private readonly IRoot _root;
+    private TContext _context;
+    private TreeRunner? _runner;
 
-    protected IRoot Root => _root;
+    public virtual string Name => GetType().Name;
+    public TContext Context => _context;
+    public bool IsRunning => _runner is not null && _runner.IsRunning;
+    public INode Root => GetRunner().Root;
 
-    public BehaviourTree(IRoot root)
+    protected BehaviourTree()
     {
-        _root = root;
-        _isEnabled = false;
+        _context = default!;
     }
 
-    public abstract void SetupTree();
+    protected abstract BehaviourNode Build(NodeBuilder<TContext> nodes);
 
-    public virtual void Tick(float deltaTime)
+    public void Start()
     {
-        if (!_isEnabled)
-        {
-            return;
-        }
-
-        _root.Evaluate(deltaTime);
+        GetRunner().Start();
     }
 
-    public virtual void Reset()
+    public void Tick(float deltaTime)
     {
-        _root.Reset();
+        _runner?.Tick(deltaTime);
     }
 
-    public virtual void Abort()
+    public void Stop()
     {
-        _root.Abort();
+        _runner?.Stop();
     }
 
-    public void Enable()
+    internal void Initialize(TContext context, IServiceProvider? services, BehaviourTreeTracer? tracer)
     {
-        _isEnabled = true;
-        OnEnable();
+        _context = context;
+        var clock = new TreeClock();
+        var nodes = new NodeBuilder<TContext>(context, services, clock);
+        var root = nodes.CheckRoot(Build(nodes), Name);
+        _runner = new TreeRunner(this, root, clock, tracer);
     }
 
-    public void Disable()
+    private TreeRunner GetRunner()
     {
-        _isEnabled = false;
-        OnDisable();
-    }
-
-    protected virtual void OnEnable()
-    {
-    }
-
-    protected virtual void OnDisable()
-    {
+        return _runner ?? throw new InvalidOperationException($"{GetType().Name} has no nodes yet. Create trees with {nameof(IBehaviourTreeFactory)}.{nameof(IBehaviourTreeFactory.Create)}.");
     }
 }

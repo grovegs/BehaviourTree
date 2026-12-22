@@ -83,5 +83,19 @@ mono_crash.*.json
 ### NuGet ###
 # Ignore NuGet package files
 *.nupkg
-/.vs/
-/sandbox/GodotApplication/.vs/
+*.snupkg
+
+### Visual Studio ###
+.vs/
+*.userprefs
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+### JetBrains Rider ###
+.idea/
+*.sln.iml
+
+### BenchmarkDotNet ###
+BenchmarkDotNet.Artifacts/

@@ -11,12 +11,10 @@
 
   <ItemGroup>
     <ProjectReference
-      Include="..\..\src\GroveGames.BehaviourTree.Godot\GroveGames.BehaviourTree.Godot.csproj" />
-  </ItemGroup>
-
-    <ItemGroup>
-    <ProjectReference
       Include="..\..\src\GroveGames.BehaviourTree\GroveGames.BehaviourTree.csproj" />
+    <ProjectReference
+      Include="..\..\src\GroveGames.BehaviourTree.Generator\GroveGames.BehaviourTree.Generator.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

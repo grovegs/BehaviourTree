@@ -1,43 +1,19 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Composites;
 
-public abstract class Composite : BehaviourNode, IParent
+public abstract class Composite<TContext> : BehaviourNode<TContext>
 {
-    private readonly List<INode> _children;
-
-    protected IReadOnlyList<INode> Children => _children;
-
-    public Composite(string? name = null) : base(name)
+    protected NodeState GetChildState(int index)
     {
-        _children = [];
+        return GetStateOfChild(index);
     }
 
-    public IParent Attach(INode node)
+    protected NodeState TickChild(int index, float deltaTime)
     {
-        node.SetParent(this);
-        _children.Add(node);
-        return this;
+        return RunChild(index, deltaTime);
     }
 
-    public IParent Attach(IChildTree tree)
+    protected void AbortChild(int index)
     {
-        tree.SetupTree(this);
-        return this;
-    }
-
-    public override void Reset()
-    {
-        for (var i = 0; i < _children.Count; i++)
-        {
-            _children[i].Reset();
-        }
-    }
-
-    public override void Abort()
-    {
-        for (var i = 0; i < _children.Count; i++)
-        {
-            _children[i].Abort();
-        }
+        GetChildNode(index).Interrupt();
     }
 }
-

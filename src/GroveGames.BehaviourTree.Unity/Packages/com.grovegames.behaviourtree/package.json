@@ -2,7 +2,7 @@
   "name": "com.grovegames.behaviourtree",
   "version": "1.2.0",
   "displayName": "GroveGames.BehaviourTree",
-  "description": "A lightweight behaviour tree framework developed by Grove Games for .NET and Godot",
+  "description": "A lightweight behaviour tree framework developed by Grove Games for .NET, Unity and Godot",
   "unity": "6000.7",
   "documentationUrl": "https://github.com/grovegs/BehaviourTree",
   "changelogUrl": "https://github.com/grovegs/BehaviourTree/releases",

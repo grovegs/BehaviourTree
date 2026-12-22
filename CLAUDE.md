@@ -33,7 +33,7 @@ dotnet pack -c Release
 - Prefer structs for small data types (< 16 bytes)
 - Use ArrayPool\<T\> for temporary buffers
 - Use stackalloc for small allocations (< 1KB)
-- Use FrozenDictionary/FrozenSet for read-only lookups after initialization
+- Use FrozenDictionary/FrozenSet only when a collection is built once and read many times per entry; it costs about 10× more to build than Dictionary, and on netstandard2.1 it is a plain Dictionary copy
 - Use ImmutableArray for immutable collections
 - Use List\<T\> for mutable collections
 - Prefer ValueTask over Task when result is often synchronous
@@ -64,8 +64,8 @@ dotnet pack -c Release
 
 - Never throw C# exceptions (ArgumentNullException, ArgumentException, etc.) in engine implementations
 - Use engine-specific error handling instead:
-  - Unity: `Debug.LogError()`, `Debug.LogWarning()`, `Debug.Assert()`
-  - Godot: `GD.PushError()`, `GD.PushWarning()`, `GD.Assert()`
+    - Unity: `Debug.LogError()`, `Debug.LogWarning()`, `Debug.Assert()`
+    - Godot: `GD.PushError()`, `GD.PushWarning()`, `GD.Assert()`
 - Check parameters for null and provide fallback values with engine logging
 - Example Unity: `if (settings == null) { Debug.LogError("Settings cannot be null"); settings = CreateInstance<Settings>(); }`
 - Example Godot: `if (settings == null) { GD.PushError("Settings cannot be null"); settings = new(); }`
@@ -74,21 +74,21 @@ dotnet pack -c Release
 
 **Unity Settings:**
 
-- Use ScriptableObject for project-wide settings (stored in Assets/Settings/)
-- Use EditorBuildSettings.AddConfigObject() for runtime access
+- The core has `I<Name>Settings` and a plain `<Name>Settings`. The Unity asset is `Unity<Name>Settings`, a ScriptableObject that implements the interface, stored at `Assets/Settings/GroveGames/<Name>Settings.asset`
+- The editor registers the asset as an `EditorBuildSettings` config object and as a preloaded asset in Player Settings, so every build profile ships it. A build processor does the same before each build
+- `GetOrCreate()` returns the config object in the Editor and the preloaded asset in a player. Never load settings with `Resources`
 - Settings provider in Editor/ folder using UI Toolkit (PropertyField, VisualElement)
 - No singletons - settings accessed via GetOrCreate()
-- No Resources.Load() - EditorBuildSettings.TryGetConfigObject() for runtime
 - Factory accepts settings instance for DI-friendly architecture
 
 **Unity C# Configuration:**
 
 - Unity projects must include `csc.rsp` file in `Assets/` directory to enable C# 10 features:
 
-  ```text
-  -langversion:10
-  -nullable:enable
-  ```
+    ```text
+    -langversion:10
+    -nullable:enable
+    ```
 
 - This enables nullable reference types and C# 10 language features (pattern matching, global usings, etc.)
 - Required for compatibility with the core library that uses modern C# features
@@ -106,6 +106,6 @@ dotnet pack -c Release
 
 ## Agent Skills
 
-- The rules for game code that uses this package are an agent skill. Its source is `skills/grovegames-behaviourtree/`: `SKILL.md` holds the rules that apply everywhere, `unity.md` holds only what differs in Unity. It is optional.
-- The release writes the skill the Unity package ships, the same way it copies the README and the license: `SKILL.md` followed by `unity.md`, when there is one. Never edit the copy under `Skills~/`; the next release replaces it.
+- The rules for game code that uses this package are an agent skill. Its source is `skills/grovegames-behaviourtree/`: `SKILL.md` holds the rules that apply everywhere, `unity.md` and `godot.md` hold only what differs in that engine. An engine file is optional.
+- The release writes the skill each engine package ships, the same way it copies the README and the license: `SKILL.md` followed by the engine file, when there is one. Never edit the copies under `Skills~/` or `addons/`; the next release replaces them.
 - The NuGet package ships `skills/grovegames-behaviourtree/SKILL.md` as it is.

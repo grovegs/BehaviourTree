@@ -1,37 +1,13 @@
-# GroveGames Behaviour Tree
+# GroveGames.BehaviourTree
+
+A behaviour tree framework for AI in C#, with **Unity** and **Godot** integrations. Nodes have a clear lifecycle and a typed context, trees are described with a fluent builder, and ticking a tree allocates nothing.
 
 [![Build Status](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml)
 [![Latest Release](https://img.shields.io/github/v/release/grovegs/BehaviourTree)](https://github.com/grovegs/BehaviourTree/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.BehaviourTree)](https://www.nuget.org/packages/GroveGames.BehaviourTree)
 
-A behaviour tree framework for AI in C#, with **Unity** and **Godot** integrations. Nodes have a clear lifecycle and a typed context, trees are described with a fluent builder, and ticking a tree allocates nothing.
-
-## Table of Contents
-
-- [Features](#features)
-- [Installation](#installation)
-  - [.NET](#net)
-  - [Unity](#unity)
-  - [Godot](#godot)
-- [Getting Started](#getting-started)
-  - [The Context](#the-context)
-  - [Creating Nodes](#creating-nodes)
-  - [Building a Tree](#building-a-tree)
-  - [Running a Tree](#running-a-tree)
-- [Built-in Nodes](#built-in-nodes)
-- [Custom Decorators and Composites](#custom-decorators-and-composites)
-- [Analyzers](#analyzers)
-- [Blackboard](#blackboard)
-- [Unity Integration](#unity-integration)
-  - [Dependency Injection](#dependency-injection)
-  - [Settings](#settings)
-  - [Visual Debugger](#visual-debugger)
-  - [Developer Tools](#developer-tools)
-- [Godot Integration](#godot-integration)
-- [Migrating from 1.x](#migrating-from-1x)
-- [Contributing](#contributing)
-- [License](#license)
+---
 
 ## Features
 
@@ -44,40 +20,15 @@ A behaviour tree framework for AI in C#, with **Unity** and **Godot** integratio
 - **Unity integration**: dependency injection, settings, a visual debugger and an on-device view.
 - **Godot integration**: a debugger panel in the Godot editor.
 
-## Installation
+---
 
-### .NET
+## .NET
 
-```bash
-dotnet add package GroveGames.BehaviourTree
-```
-
-### Unity
-
-Install `GroveGames.BehaviourTree` with [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity); it holds the core library and the source generator. Then add the package via **Package Manager → Add package from git URL**:
-
-```text
-https://github.com/grovegs/BehaviourTree.git?path=src/unity/com.grovegames.behaviourtree
-```
-
-Alternatively, download the `.tgz` from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest) and add it as a local tarball package.
-
-The core library uses modern C# features, so add a `csc.rsp` file to your project's `Assets/` directory:
-
-```text
--langversion:10
--nullable:enable
-```
-
-### Godot
+Install via NuGet:
 
 ```bash
 dotnet add package GroveGames.BehaviourTree
 ```
-
-Download the Godot addon from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest), extract it into your project's `addons/` folder and enable it under **Project → Project Settings → Plugins**.
-
-## Getting Started
 
 ### The Context
 
@@ -196,7 +147,7 @@ tree.Stop();
 - An exception thrown by a node reaches the caller of `Tick`. The run it broke is aborted, and the next `Tick` begins again at the root.
 - When the root finishes, the next `Tick` runs it again.
 
-## Built-in Nodes
+### Built-in Nodes
 
 | Method                     | Behaviour                                                                                       |
 | -------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -217,7 +168,7 @@ tree.Stop();
 
 `Parallel` policies: `AnySuccess` succeeds with the first success, `FirstFailure` fails with the first failure and succeeds when every child does, `AllSuccess` waits for every child. Children still running when it resolves are aborted.
 
-### Priority Selector
+#### Priority Selector
 
 A `Selector` stays with its running child until that child finishes. A `PrioritySelector` also checks the children above it on every tick, and switches when one of them is ready:
 
@@ -239,7 +190,7 @@ Other nodes, custom ones included, do not interrupt on their own. Put them under
 
 A ready branch that fails right away still interrupts, so the lower branch starts again on every such tick. Put everything that decides whether a branch can run in its conditions.
 
-## Custom Decorators and Composites
+### Custom Decorators and Composites
 
 Inherit from `Decorator<TContext>` or `Composite<TContext>` and run children with `TickChild`. A child that is still running when its parent finishes is aborted for you.
 
@@ -272,7 +223,7 @@ public sealed class TimeLimitNode<TContext> : Decorator<TContext>
 
 The generated method takes the build function after the required parameters: `.TimeLimit(5f, static limit => limit.Move(1f))`.
 
-## Analyzers
+### Analyzers
 
 | ID      | Severity | Reported for                                                                   |
 | ------- | -------- | ------------------------------------------------------------------------------ |
@@ -284,7 +235,7 @@ The generated method takes the build function after the required parameters: `.T
 | GGBT006 | Error    | A name that `NodeBuilder` already uses                                         |
 | GGBT007 | Error    | A value type or `string` constructor parameter without `[NodeParameter]`       |
 
-## Blackboard
+### Blackboard
 
 Shared state normally lives in the context. When the data is not known up front, put a `Blackboard` in the context.
 
@@ -326,7 +277,24 @@ A stored `null` counts as a value: `TryGetValue` returns `true` until the key is
 
 Creating a key looks its name up in a table that lives as long as the application, so do not create keys from names made at runtime.
 
-## Unity Integration
+---
+
+## Unity
+
+Install `GroveGames.BehaviourTree` with [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity); it holds the core library and the source generator. Then add the package via **Package Manager → Add package from git URL**:
+
+```text
+https://github.com/grovegs/BehaviourTree.git?path=src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree
+```
+
+Alternatively, download the `.tgz` from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest) and add it as a local tarball package.
+
+The core library uses modern C# features, so add a `csc.rsp` file to your project's `Assets/` directory:
+
+```text
+-langversion:10
+-nullable:enable
+```
 
 ### Dependency Injection
 
@@ -360,7 +328,15 @@ Turn on **Tracing Enabled**, open **Tools → GroveGames → Behaviour Tree Debu
 
 With [GroveGames.DeveloperTools](https://github.com/grovegs/DeveloperTools) installed and `GROVEGAMES_DEVELOPERTOOLS` defined, `AddBehaviourTrees` also adds a **Behaviour Trees** page that shows the running nodes on the device. It needs **Tracing Enabled** too.
 
-## Godot Integration
+---
+
+## Godot
+
+```bash
+dotnet add package GroveGames.BehaviourTree
+```
+
+Download the Godot addon from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest), extract it into your project's `addons/` folder and enable it under **Project → Project Settings → Plugins**.
 
 Create and tick the tree as above. To see it under the editor's **Debugger** tab, enable the addon and hand the tree to a `GodotBehaviourTreeDebugger`:
 
@@ -397,6 +373,22 @@ The panel shows one tree at a time: the last one set. To see another, turn **Is 
 
 `VariantBlackboard` is an `IBlackboard` that stores Godot `Variant` values. It identifies a key by its name alone.
 
+---
+
+## Performance
+
+`Start`, `Tick` and `Stop` do not allocate. Measured on an Apple silicon Mac with the trees in `sandbox/DotnetBenchmark`:
+
+| Benchmark                              | .NET 10 | Unity IL2CPP |
+| -------------------------------------- | ------- | ------------ |
+| Tick, a branch keeps running (9 nodes) | 7.7 ns  | 13.7 ns      |
+| Tick, all branches finish (10 nodes)   | 20.9 ns | 34.7 ns      |
+| Start, Tick and Stop (9 nodes)         | 32.7 ns | 54.7 ns      |
+
+IL2CPP was measured in the iOS Simulator.
+
+---
+
 ## Migrating from 1.x
 
 | 1.x                                              | 2.0                                                     |
@@ -417,17 +409,36 @@ These behave differently:
 - `Repeater` finishes on the tick of its last repeat instead of one tick later.
 - `Blackboard` keeps reference values of different types under the same name apart; in 1.x the last write replaced the other. A stored `null` now counts as a value.
 
-The Unity package moved to `src/unity/com.grovegames.behaviourtree`. If you install it from a Git URL, change the path.
+---
+
+## Agent Skills
+
+The package ships an agent skill, `grovegames-behaviourtree`, with the rules for game code that uses it.
+
+- **Unity:** the package's `Skills~` folder.
+- **Godot:** the addon's `skills` folder.
+- **.NET:** `skills/grovegames-behaviourtree/SKILL.md` in the NuGet package.
+
+## Testing
+
+Run tests:
+
+```bash
+dotnet test
+```
+
+---
 
 ## Contributing
 
-Contributions are welcome! To contribute:
+Contributions are welcome! Please:
 
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature/your-feature`).
-3. Commit your changes (`git commit -am 'Add new feature'`).
-4. Push the branch (`git push origin feature/your-feature`).
-5. Open a Pull Request.
+1. Fork the repository
+2. Create a feature branch
+3. Write tests for new functionality
+4. Submit a pull request
+
+---
 
 ## License
 

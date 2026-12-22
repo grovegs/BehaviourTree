@@ -26,15 +26,15 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageIcon>Icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>A lightweight behaviour tree framework developed by Grove Games for .NET and Godot</Description>
-    <PackageTags>godot;behaviour-tree</PackageTags>
+    <Description>A lightweight behaviour tree framework developed by Grove Games for .NET, Unity and Godot</Description>
+    <PackageTags>behaviour-tree;ai;unity;godot;aot</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
-    <None Include="$(MSBuildThisFileDirectory)skills/**/SKILL.md" Pack="true" PackagePath="skills/" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" />
     <None Include="$(MSBuildThisFileDirectory)Icon.png" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)skills/**/SKILL.md" Pack="true" PackagePath="skills/" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/dotnet/GroveGames.BehaviourTree/GroveGames.BehaviourTree.csproj" />
-    <Project Path="src/dotnet/GroveGames.BehaviourTree.Generator/GroveGames.BehaviourTree.Generator.csproj" />
+    <Project Path="src/GroveGames.BehaviourTree/GroveGames.BehaviourTree.csproj" />
+    <Project Path="src/GroveGames.BehaviourTree.Generator/GroveGames.BehaviourTree.Generator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GroveGames.BehaviourTree.Tests/GroveGames.BehaviourTree.Tests.csproj" />

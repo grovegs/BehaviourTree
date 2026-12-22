@@ -11,9 +11,9 @@
 
   <ItemGroup>
     <ProjectReference
-      Include="..\..\src\dotnet\GroveGames.BehaviourTree\GroveGames.BehaviourTree.csproj" />
+      Include="..\..\src\GroveGames.BehaviourTree\GroveGames.BehaviourTree.csproj" />
     <ProjectReference
-      Include="..\..\src\dotnet\GroveGames.BehaviourTree.Generator\GroveGames.BehaviourTree.Generator.csproj"
+      Include="..\..\src\GroveGames.BehaviourTree.Generator\GroveGames.BehaviourTree.Generator.csproj"
       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

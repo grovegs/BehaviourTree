@@ -76,30 +76,30 @@ public class Benchmark
 
     private sealed class RunningTree : BehaviourTree<Agent>
     {
-        protected override void Build(NodeBuilder<Agent> root)
+        protected override BehaviourNode Build(NodeBuilder<Agent> nodes)
         {
-            root.Selector(static selector => selector
-                .Conditional(static agent => agent.IsAttacked, static defend => defend.Add(new FixedNode(NodeState.Success)))
-                .Sequence(static chase => chase
-                    .Add(new FixedNode(NodeState.Success))
-                    .Parallel(ParallelPolicy.AllSuccess, static move => move
-                        .Add(new FixedNode(NodeState.Running))
-                        .Inverter(static inverter => inverter.Add(new FixedNode(NodeState.Running))))));
+            return nodes.Selector(
+                nodes.While(static agent => agent.IsAttacked, nodes.Add(new FixedNode(NodeState.Success))),
+                nodes.Sequence(
+                    nodes.Add(new FixedNode(NodeState.Success)),
+                    nodes.Parallel(ParallelPolicy.AllSuccess,
+                        nodes.Add(new FixedNode(NodeState.Running)),
+                        nodes.Invert(nodes.Add(new FixedNode(NodeState.Running))))));
         }
     }
 
     private sealed class FinishingTree : BehaviourTree<Agent>
     {
-        protected override void Build(NodeBuilder<Agent> root)
+        protected override BehaviourNode Build(NodeBuilder<Agent> nodes)
         {
-            root.Selector(static selector => selector
-                .Conditional(static agent => agent.IsAttacked, static defend => defend.Add(new FixedNode(NodeState.Success)))
-                .Sequence(static attack => attack
-                    .Add(new FixedNode(NodeState.Success))
-                    .Add(new FixedNode(NodeState.Failure)))
-                .Sequence(static idle => idle
-                    .Add(new FixedNode(NodeState.Success))
-                    .Repeater(RepeatMode.UntilSuccess, static repeater => repeater.Add(new FixedNode(NodeState.Success)))));
+            return nodes.Selector(
+                nodes.While(static agent => agent.IsAttacked, nodes.Add(new FixedNode(NodeState.Success))),
+                nodes.Sequence(
+                    nodes.Add(new FixedNode(NodeState.Success)),
+                    nodes.Add(new FixedNode(NodeState.Failure))),
+                nodes.Sequence(
+                    nodes.Add(new FixedNode(NodeState.Success)),
+                    nodes.Repeat(RepeatMode.UntilSuccess, nodes.Add(new FixedNode(NodeState.Success)))));
         }
     }
 }

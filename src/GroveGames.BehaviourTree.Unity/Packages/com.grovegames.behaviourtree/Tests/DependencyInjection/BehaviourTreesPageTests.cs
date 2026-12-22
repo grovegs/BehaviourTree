@@ -1,4 +1,5 @@
 #if GROVEGAMES_DEVELOPERTOOLS
+using GroveGames.BehaviourTree.Nodes;
 using NUnit.Framework;
 using UnityEngine.UIElements;
 
@@ -52,9 +53,9 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
 
         private sealed class TestTree : BehaviourTree<TestAgent>
         {
-            protected override void Build(NodeBuilder<TestAgent> root)
+            protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
             {
-                root.Sequence(static sequence => sequence.Condition(static _ => true).Condition(static _ => false));
+                return nodes.Sequence(nodes.Condition(static _ => true), nodes.Condition(static _ => false));
             }
         }
     }

@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class FailerNode : BehaviourNode
+internal sealed class AlwaysFailNode : BehaviourNode
 {
     internal override NodeState InvokeTick(float deltaTime)
     {

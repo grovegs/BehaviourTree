@@ -1,13 +1,13 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class ConditionalNode<TContext> : BehaviourNode
+internal sealed class WhileNode<TContext> : BehaviourNode
 {
     private readonly TContext _context;
     private readonly Func<TContext, bool> _condition;
 
     internal override bool IsCondition => HasOnlyConditions;
 
-    public ConditionalNode(TContext context, Func<TContext, bool> condition)
+    public WhileNode(TContext context, Func<TContext, bool> condition)
     {
         _context = context;
         _condition = condition;

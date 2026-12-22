@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class SucceederNode : BehaviourNode
+internal sealed class AlwaysSucceedNode : BehaviourNode
 {
     internal override NodeState InvokeTick(float deltaTime)
     {

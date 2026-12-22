@@ -3,13 +3,13 @@ using GroveGames.BehaviourTree.Nodes.Decorators;
 
 namespace GroveGames.BehaviourTree.Tests.Nodes.Decorators;
 
-public sealed class RepeaterNodeTests
+public sealed class RepeatNodeTests
 {
     [Fact]
     public void Tick_LastRepeatFinishes_ReturnsSuccessOnTheSameTick()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Repeater(RepeatMode.FixedCount, repeater => repeater.Add(child), 2));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 2));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -23,7 +23,7 @@ public sealed class RepeaterNodeTests
     public void Tick_ChildIsRunning_DoesNotCountARepeat()
     {
         var child = new TestNode(NodeState.Running, NodeState.Success);
-        var tree = Start(root => root.Repeater(RepeatMode.FixedCount, repeater => repeater.Add(child), 1));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 1));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -36,7 +36,7 @@ public sealed class RepeaterNodeTests
     public void Start_FixedCountWasInterrupted_CountsFromZeroAgain()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Repeater(RepeatMode.FixedCount, repeater => repeater.Add(child), 2));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(child), 2));
         Tick(tree);
 
         tree.Start();
@@ -49,7 +49,7 @@ public sealed class RepeaterNodeTests
     public void Tick_UntilSuccess_RepeatsFailures()
     {
         var child = new TestNode(NodeState.Failure, NodeState.Success);
-        var tree = Start(root => root.Repeater(RepeatMode.UntilSuccess, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.UntilSuccess, nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -62,7 +62,7 @@ public sealed class RepeaterNodeTests
     public void Tick_UntilFailure_RepeatsSuccesses()
     {
         var child = new TestNode(NodeState.Success, NodeState.Failure);
-        var tree = Start(root => root.Repeater(RepeatMode.UntilFailure, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.UntilFailure, nodes.Add(child)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -75,7 +75,7 @@ public sealed class RepeaterNodeTests
     public void Tick_Infinite_NeverFinishes()
     {
         var child = new TestNode(NodeState.Success, NodeState.Failure);
-        var tree = Start(root => root.Repeater(RepeatMode.Infinite, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Repeat(RepeatMode.Infinite, nodes.Add(child)));
 
         Tick(tree);
         var state = Tick(tree);
@@ -87,10 +87,10 @@ public sealed class RepeaterNodeTests
     [Fact]
     public void Repeater_FixedCountWithoutACount_Throws()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Start(root => root.Repeater(RepeatMode.FixedCount, repeater => repeater.Add(new TestNode(NodeState.Success)))));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Start(nodes => nodes.Repeat(RepeatMode.FixedCount, nodes.Add(new TestNode(NodeState.Success)))));
     }
 
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -105,20 +105,20 @@ public sealed class RepeaterNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -129,9 +129,9 @@ public sealed class RepeaterNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

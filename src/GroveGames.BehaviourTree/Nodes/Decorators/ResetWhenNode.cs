@@ -1,11 +1,11 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class ResetNode<TContext> : BehaviourNode
+internal sealed class ResetWhenNode<TContext> : BehaviourNode
 {
     private readonly TContext _context;
     private readonly Func<TContext, bool> _condition;
 
-    public ResetNode(TContext context, Func<TContext, bool> condition)
+    public ResetWhenNode(TContext context, Func<TContext, bool> condition)
     {
         _context = context;
         _condition = condition;

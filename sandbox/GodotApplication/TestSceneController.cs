@@ -53,11 +53,11 @@ public sealed class CharacterTree : BehaviourTree<Character>
 {
     private const float AttackRange = 1f;
 
-    protected override void Build(NodeBuilder<Character> root)
+    protected override BehaviourNode Build(NodeBuilder<Character> nodes)
     {
-        root.Selector(static selector => selector
-            .Conditional(static character => character.TargetDistance <= AttackRange, static near => near.Cooldown(1f, static cooldown => cooldown.Attack()))
-            .MoveToTarget(3f, AttackRange));
+        return nodes.Selector(
+            nodes.While(static character => character.TargetDistance <= AttackRange, nodes.Cooldown(1f, nodes.Attack())),
+            nodes.MoveToTarget(3f, AttackRange));
     }
 }
 

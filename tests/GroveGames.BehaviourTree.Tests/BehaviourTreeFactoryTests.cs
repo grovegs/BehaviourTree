@@ -72,10 +72,10 @@ public sealed class BehaviourTreeFactoryTests
 
         public TestService? Service => _service;
 
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            _service = root.GetService<TestService>();
-            root.Condition(static _ => true);
+            _service = nodes.GetService<TestService>();
+            return nodes.Condition(static _ => true);
         }
     }
 }

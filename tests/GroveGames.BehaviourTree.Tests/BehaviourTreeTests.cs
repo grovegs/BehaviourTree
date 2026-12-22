@@ -242,23 +242,23 @@ public sealed class BehaviourTreeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Add(new RunningNode());
+            return nodes.Add(new RunningNode());
         }
     }
 
     private sealed class BusyTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.PrioritySelector(static selector => selector
-                .Cooldown(0.5f, static cooldown => cooldown.Sequence(static sequence => sequence
-                    .Condition(static agent => agent.TickCount % 2 == 0)
-                    .Repeater(RepeatMode.FixedCount, static repeater => repeater.Condition(static _ => true), 2)))
-                .Delayer(0.3f, static delayer => delayer.Parallel(ParallelPolicy.AnySuccess, static parallel => parallel
-                    .Add(new RunningNode())
-                    .Inverter(static inverter => inverter.Condition(static agent => agent.TickCount % 3 == 0)))));
+            return nodes.PrioritySelector(
+                nodes.Cooldown(0.5f, nodes.Sequence(
+                    nodes.Condition(static agent => agent.TickCount % 2 == 0),
+                    nodes.Repeat(RepeatMode.FixedCount, nodes.Condition(static _ => true), 2))),
+                nodes.Delay(0.3f, nodes.Parallel(ParallelPolicy.AnySuccess,
+                    nodes.Add(new RunningNode()),
+                    nodes.Invert(nodes.Condition(static agent => agent.TickCount % 3 == 0)))));
         }
     }
 }

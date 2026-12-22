@@ -9,7 +9,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_NodeFinishes_EntersTicksAndExits()
     {
-        var agent = new TestAgent(static root => root.Add(new TestNode("node", 2)));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestNode("node", 2)));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -21,7 +21,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Stop_NodeIsRunning_AbortsThenExits()
     {
-        var agent = new TestAgent(static root => root.Add(new TestNode("node", 5)));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestNode("node", 5)));
         var tree = Start(agent);
         tree.Tick(1f);
 
@@ -34,7 +34,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Stop_NodeHasFinished_DoesNotAbort()
     {
-        var agent = new TestAgent(static root => root.Add(new TestNode("node", 1)));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestNode("node", 1)));
         var tree = Start(agent);
         tree.Tick(1f);
 
@@ -46,7 +46,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Stop_NestedNodesAreRunning_AbortsTheChildBeforeItsParent()
     {
-        var agent = new TestAgent(static root => root.Add(new TestComposite("parent"), static parent => parent.Add(new TestNode("child", 5))));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestComposite("parent"), nodes.Add(new TestNode("child", 5))));
         var tree = Start(agent);
         tree.Tick(1f);
         agent.Events.Clear();
@@ -59,7 +59,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_ParentFinishesWhileItsChildRuns_AbortsTheChild()
     {
-        var agent = new TestAgent(static root => root.Add(new TestComposite("parent", 2), static parent => parent.Add(new TestNode("child", 5))));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestComposite("parent", 2), nodes.Add(new TestNode("child", 5))));
         var tree = Start(agent);
         tree.Tick(1f);
         agent.Events.Clear();
@@ -72,10 +72,10 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Stop_AbortThrows_StillExitsEveryRunningNode()
     {
-        var agent = new TestAgent(static root => root.Parallel(ParallelPolicy.AllSuccess, static parallel => parallel
-            .Add(new ThrowingNode(isTickThrowing: false))
-            .Add(new TestNode("second", 5))
-            .Add(new TestNode("third", 5))));
+        var agent = new TestAgent(static nodes => nodes.Parallel(ParallelPolicy.AllSuccess,
+            nodes.Add(new ThrowingNode(isTickThrowing: false)),
+            nodes.Add(new TestNode("second", 5)),
+            nodes.Add(new TestNode("third", 5))));
         var tree = Start(agent);
         tree.Tick(1f);
         agent.Events.Clear();
@@ -90,7 +90,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_TickThrows_ReachesTheCallerAndExitsTheNode()
     {
-        var agent = new TestAgent(static root => root.Add(new ThrowingNode(isTickThrowing: true)));
+        var agent = new TestAgent(static nodes => nodes.Add(new ThrowingNode(isTickThrowing: true)));
         var tree = Start(agent);
 
         var tickException = Record.Exception(() => tree.Tick(1f));
@@ -107,7 +107,7 @@ public sealed class BehaviourNodeTests
     [InlineData("Exit", new[] { "Enter", "Tick", "Exit", "Enter", "Tick", "Exit" })]
     public void Tick_AfterAnException_BeginsAtTheRootAgain(string failingMethod, string[] expectedEvents)
     {
-        var agent = new TestAgent(root => root.Sequence(sequence => sequence.Add(new FailingOnceNode(failingMethod))));
+        var agent = new TestAgent(nodes => nodes.Sequence(nodes.Add(new FailingOnceNode(failingMethod))));
         var tree = Start(agent);
 
         var exception = Record.Exception(() => tree.Tick(1f));
@@ -122,7 +122,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Start_AbortThrows_StillRestarts()
     {
-        var agent = new TestAgent(static root => root.Add(new ThrowingNode(isTickThrowing: false)));
+        var agent = new TestAgent(static nodes => nodes.Add(new ThrowingNode(isTickThrowing: false)));
         var tree = Start(agent);
         tree.Tick(1f);
 
@@ -136,7 +136,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_NodeReturnsNone_Throws()
     {
-        var agent = new TestAgent(static root => root.Add(new NoResultNode()));
+        var agent = new TestAgent(static nodes => nodes.Add(new NoResultNode()));
         var tree = Start(agent);
 
         var exception = Record.Exception(() => tree.Tick(1f));
@@ -149,7 +149,7 @@ public sealed class BehaviourNodeTests
     public void Time_TreeIsTicked_IsTheTimeSinceStart()
     {
         var node = new TimeNode();
-        var agent = new TestAgent(root => root.Add(node));
+        var agent = new TestAgent(nodes => nodes.Add(node));
         var tree = Start(agent);
         tree.Tick(0.5f);
         tree.Tick(0.25f);
@@ -165,7 +165,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Name_NoNameGiven_IsTheTypeNameWithoutNode()
     {
-        var agent = new TestAgent(static root => root.Add(new TimeNode()));
+        var agent = new TestAgent(static nodes => nodes.Add(new TimeNode()));
 
         var tree = Start(agent);
 
@@ -175,9 +175,9 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void State_ParentStartedAgain_IsNoneForNodesNotReachedYet()
     {
-        var agent = new TestAgent(static root => root.Add(new TestComposite("parent"), static parent => parent.Sequence(static sequence => sequence
-            .Add(new TestNode("first", 1))
-            .Add(new TestNode("second", 2)))));
+        var agent = new TestAgent(static nodes => nodes.Add(new TestComposite("parent"), nodes.Sequence(
+            nodes.Add(new TestNode("first", 1)),
+            nodes.Add(new TestNode("second", 2)))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -195,9 +195,9 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void State_GrandparentStartsAgain_IsNoneForGrandchildrenOfTheOldRun()
     {
-        var agent = new TestAgent(static root => root.Sequence(static sequence => sequence
-            .Add(new TestNode("first", 2))
-            .Inverter(static inverter => inverter.Add(new TestNode("inverted", 1)))));
+        var agent = new TestAgent(static nodes => nodes.Sequence(
+            nodes.Add(new TestNode("first", 2)),
+            nodes.Invert(nodes.Add(new TestNode("inverted", 1)))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -213,12 +213,12 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_NestedRunningNodeFinishes_ContinuesInEveryAncestor()
     {
-        var agent = new TestAgent(static root => root.Sequence(static outer => outer
-            .Selector(static selector => selector
-                .Sequence(static inner => inner
-                    .Add(new TestNode("first", 3))
-                    .Add(new TestNode("second", 2))))
-            .Add(new TestNode("third", 1))));
+        var agent = new TestAgent(static nodes => nodes.Sequence(
+            nodes.Selector(
+                nodes.Sequence(
+                    nodes.Add(new TestNode("first", 3)),
+                    nodes.Add(new TestNode("second", 2)))),
+            nodes.Add(new TestNode("third", 1))));
         var tree = Start(agent);
 
         for (var i = 0; i < 4; i++)
@@ -233,8 +233,8 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_NestedRunningNodeThrows_AbortsEveryAncestorAndBeginsAgain()
     {
-        var agent = new TestAgent(static root => root.Sequence(static outer => outer.Selector(static selector => selector
-            .Add(new ThrowingOnTickNode(3)))));
+        var agent = new TestAgent(static nodes => nodes.Sequence(nodes.Selector(
+            nodes.Add(new ThrowingOnTickNode(3)))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -252,8 +252,8 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_ParentCatchesItsChildsException_StillExitsTheChild()
     {
-        var agent = new TestAgent(static root => root.Add(new CatchingDecorator(), static decorator => decorator.Selector(static selector => selector
-            .Add(new ThrowingNodeWithExit()))));
+        var agent = new TestAgent(static nodes => nodes.Add(new CatchingDecorator(), nodes.Selector(
+            nodes.Add(new ThrowingNodeWithExit()))));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -265,7 +265,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_ExitThrowsWhileAFailedRunIsAborted_KeepsTheTreeUsable()
     {
-        var agent = new TestAgent(static root => root.Add(new ThrowingTwiceNode()));
+        var agent = new TestAgent(static nodes => nodes.Add(new ThrowingTwiceNode()));
         var tree = Start(agent);
         Assert.Throws<InvalidOperationException>(() => tree.Tick(1f));
 
@@ -279,7 +279,7 @@ public sealed class BehaviourNodeTests
     public void State_ReadInsideTick_IsRunning()
     {
         var node = new StateReadingNode();
-        var agent = new TestAgent(root => root.Sequence(sequence => sequence.Add(node)));
+        var agent = new TestAgent(nodes => nodes.Sequence(nodes.Add(node)));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -291,7 +291,7 @@ public sealed class BehaviourNodeTests
     [Fact]
     public void Tick_HooksComeFromABaseClass_RunsThem()
     {
-        var agent = new TestAgent(static root => root.Add(new InheritingNode()));
+        var agent = new TestAgent(static nodes => nodes.Add(new InheritingNode()));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -309,28 +309,28 @@ public sealed class BehaviourNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private readonly List<string> _events;
 
         public List<string> Events => _events;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _events = [];
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
     }
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

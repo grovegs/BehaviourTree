@@ -7,15 +7,16 @@ description: Rules for AI behaviour trees in game code with GroveGames.Behaviour
 
 Rules for game code that uses this package. They hold in every game. The API is in the package's `README.md`.
 
-- Describe a tree in `Build` with the fluent builder. Write conditions and build functions as `static` lambdas that use the context they receive.
-- Use `Selector` when a started branch should finish, and `PrioritySelector` when a more important branch should interrupt it. A branch interrupts only through conditions, so start it with `Conditional` or `Condition`.
+- Return the root from `Build` as nested calls on the `NodeBuilder<TContext>`. Write conditions as `static` lambdas that use the context they receive; `nodes.Context` in `Build` is read only once.
+- Use each node in one place. A node that is used twice or left out of the tree makes creating the tree throw.
+- Use `Selector` when a started branch should finish, and `PrioritySelector` when a more important branch should interrupt it. A branch interrupts only through conditions, so start it with `While` or `Condition`.
 - One node does one thing. Inherit from `BehaviourNode<TContext>`, mark it `[BehaviourNode]` and end its class name in `Node`.
 - Take services through the node's constructor. Mark values that the tree provides `[NodeParameter]`.
 - Start work in `Enter` and undo it in `Exit`, which always runs. Use `Abort` only for what an interruption needs, such as cancelling an attack.
 - Override `Reset` only when a node keeps something between runs.
-- A node must not block or wait; return `Running` and continue on the next tick. Use `Cooldown` and `Delayer` for timing, and `Time` in custom nodes.
+- A node must not block or wait; return `Running` and continue on the next tick. Use `Cooldown` and `Delay` for timing, and `Time` in custom nodes.
 - Nodes hold state, so every agent needs its own tree. Create trees with `IBehaviourTreeFactory`, never with `new`.
 - The owner ticks the tree. Call `Stop` when the agent is disabled or returned to a pool and `Start` when it is used again.
-- Put a branch that is used more than once in a static method that takes a `NodeBuilder<TContext>`.
+- Put a branch that is used more than once in a static method that takes the `NodeBuilder<TContext>` and returns a node.
 - Keep shared state in the context. Use a `Blackboard` only for data that is not known up front, with every `BlackboardKey<T>` defined once as a static field.
 - Keep game rules in services; a node calls a service and reports the result.

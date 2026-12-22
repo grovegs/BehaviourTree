@@ -26,6 +26,7 @@ public abstract class BehaviourNode : INode
     internal int RunNumber => _run;
     internal bool HasOnlyConditions => _hasOnlyConditions;
     internal virtual bool IsCondition => false;
+    internal bool HasParent => _parent is not null;
     internal bool IsRunning => _state == NodeState.Running;
     protected double Time => _clock!.Time;
 
@@ -87,13 +88,18 @@ public abstract class BehaviourNode : INode
 
     internal void SetChildren(BehaviourNode[] children)
     {
+        foreach (var child in children)
+        {
+            ArgumentNullException.ThrowIfNull(child);
+            child.SetParent(this);
+        }
+
         _children = children;
         _isPlainLeaf &= children.Length == 0;
         _hasOnlyConditions = children.Length > 0;
 
         for (var i = 0; i < children.Length; i++)
         {
-            children[i]._parent = this;
             _branchHooks |= children[i]._branchHooks;
             _hasOnlyConditions &= children[i].IsCondition;
         }
@@ -312,6 +318,31 @@ public abstract class BehaviourNode : INode
         {
             _children[index].ResetBranch();
         }
+    }
+
+    private void SetParent(BehaviourNode parent)
+    {
+        if (_clock is null)
+        {
+            throw new InvalidOperationException($"{GetType().Name} under {parent._name} is not part of the tree yet. Pass it to the builder's Add first.");
+        }
+
+        if (_clock != parent._clock)
+        {
+            throw new InvalidOperationException($"{_name} under {parent._name} belongs to another tree. Create a new node for each place in a tree.");
+        }
+
+        if (parent == this)
+        {
+            throw new InvalidOperationException($"{_name} cannot be its own child.");
+        }
+
+        if (_parent is not null)
+        {
+            throw new InvalidOperationException($"{_name} is under both {_parent._name} and {parent._name}. Create a new node for each place in a tree.");
+        }
+
+        _parent = parent;
     }
 
     private void ClearRunningStates()

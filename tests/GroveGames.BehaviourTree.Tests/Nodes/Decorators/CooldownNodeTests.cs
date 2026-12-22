@@ -8,7 +8,7 @@ public sealed class CooldownNodeTests
     public void Tick_ParentFinished_KeepsTheCooldown()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Sequence(sequence => sequence.Cooldown(5f, cooldown => cooldown.Add(child))));
+        var tree = Start(nodes => nodes.Sequence(nodes.Cooldown(5f, nodes.Add(child))));
         Tick(tree);
 
         var state = Tick(tree);
@@ -21,7 +21,7 @@ public sealed class CooldownNodeTests
     public void Tick_DurationHasPassed_RunsTheChildAgain()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Cooldown(2f, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Cooldown(2f, nodes.Add(child)));
         Tick(tree);
         Tick(tree);
 
@@ -35,7 +35,7 @@ public sealed class CooldownNodeTests
     public void Tick_BranchWasNotVisited_CooldownStillRanDown()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Conditional(static agent => agent.IsReady, ready => ready.Cooldown(3f, cooldown => cooldown.Add(child))));
+        var tree = Start(nodes => nodes.While(static agent => agent.IsReady, nodes.Cooldown(3f, nodes.Add(child))));
         Tick(tree);
         tree.Context.SetReady(false);
         Tick(tree);
@@ -51,7 +51,7 @@ public sealed class CooldownNodeTests
     public void Tick_ChildIsRunning_DoesNotCoolDown()
     {
         var child = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Cooldown(5f, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Cooldown(5f, nodes.Add(child)));
 
         Tick(tree);
         Tick(tree);
@@ -63,7 +63,7 @@ public sealed class CooldownNodeTests
     public void Tick_ChildWasInterrupted_StartsNoCooldown()
     {
         var child = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Conditional(static agent => agent.IsReady, ready => ready.Cooldown(5f, cooldown => cooldown.Add(child))));
+        var tree = Start(nodes => nodes.While(static agent => agent.IsReady, nodes.Cooldown(5f, nodes.Add(child))));
         Tick(tree);
         tree.Context.SetReady(false);
         Tick(tree);
@@ -78,7 +78,7 @@ public sealed class CooldownNodeTests
     public void Start_AfterStop_ClearsTheCooldown()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Cooldown(5f, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Cooldown(5f, nodes.Add(child)));
         Tick(tree);
         tree.Stop();
         tree.Start();
@@ -88,7 +88,7 @@ public sealed class CooldownNodeTests
         Assert.Equal(2, child.TickCount);
     }
 
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -103,20 +103,20 @@ public sealed class CooldownNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -127,9 +127,9 @@ public sealed class CooldownNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

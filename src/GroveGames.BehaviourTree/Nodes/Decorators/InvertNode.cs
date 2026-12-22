@@ -1,6 +1,6 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class InverterNode : BehaviourNode
+internal sealed class InvertNode : BehaviourNode
 {
     internal override bool IsCondition => HasOnlyConditions;
 

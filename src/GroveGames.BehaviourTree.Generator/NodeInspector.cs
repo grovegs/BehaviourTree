@@ -77,9 +77,14 @@ internal static class NodeInspector
         return FindBase(type, NodeType)?.TypeArguments[0];
     }
 
-    public static bool HasChildren(INamedTypeSymbol type)
+    public static bool IsComposite(INamedTypeSymbol type)
     {
-        return FindBase(type, CompositeType) is not null || FindBase(type, DecoratorType) is not null;
+        return FindBase(type, CompositeType) is not null;
+    }
+
+    public static bool IsDecorator(INamedTypeSymbol type)
+    {
+        return FindBase(type, DecoratorType) is not null;
     }
 
     public static IMethodSymbol? GetConstructor(INamedTypeSymbol type)

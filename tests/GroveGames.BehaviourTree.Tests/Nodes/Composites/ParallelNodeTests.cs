@@ -10,7 +10,7 @@ public sealed class ParallelNodeTests
     {
         var finished = new TestNode(NodeState.Success);
         var running = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AllSuccess, children => children.Add(finished).Add(running)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AllSuccess, nodes.Add(finished), nodes.Add(running)));
 
         Tick(tree);
         Tick(tree);
@@ -24,7 +24,7 @@ public sealed class ParallelNodeTests
     {
         var first = new TestNode(NodeState.Success);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AllSuccess, children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AllSuccess, nodes.Add(first), nodes.Add(second)));
 
         Tick(tree);
         Tick(tree);
@@ -38,7 +38,7 @@ public sealed class ParallelNodeTests
     {
         var running = new TestNode(NodeState.Running);
         var succeeding = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AnySuccess, children => children.Add(running).Add(succeeding)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AnySuccess, nodes.Add(running), nodes.Add(succeeding)));
 
         var state = Tick(tree);
 
@@ -53,7 +53,7 @@ public sealed class ParallelNodeTests
     {
         var first = new TestNode(NodeState.Failure);
         var second = new TestNode(NodeState.Failure);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AnySuccess, children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AnySuccess, nodes.Add(first), nodes.Add(second)));
 
         var state = Tick(tree);
 
@@ -65,7 +65,7 @@ public sealed class ParallelNodeTests
     {
         var first = new TestNode(NodeState.Running, NodeState.Success);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AllSuccess, children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AllSuccess, nodes.Add(first), nodes.Add(second)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -79,7 +79,7 @@ public sealed class ParallelNodeTests
     {
         var failing = new TestNode(NodeState.Failure);
         var running = new TestNode(NodeState.Running, NodeState.Success);
-        var tree = Start(root => root.Parallel(ParallelPolicy.AllSuccess, children => children.Add(failing).Add(running)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.AllSuccess, nodes.Add(failing), nodes.Add(running)));
 
         var firstState = Tick(tree);
         var secondState = Tick(tree);
@@ -94,7 +94,7 @@ public sealed class ParallelNodeTests
     {
         var running = new TestNode(NodeState.Running);
         var failing = new TestNode(NodeState.Failure);
-        var tree = Start(root => root.Parallel(ParallelPolicy.FirstFailure, children => children.Add(running).Add(failing)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.FirstFailure, nodes.Add(running), nodes.Add(failing)));
 
         var state = Tick(tree);
 
@@ -107,14 +107,14 @@ public sealed class ParallelNodeTests
     {
         var first = new TestNode(NodeState.Success);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Parallel(ParallelPolicy.FirstFailure, children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Parallel(ParallelPolicy.FirstFailure, nodes.Add(first), nodes.Add(second)));
 
         var state = Tick(tree);
 
         Assert.Equal(NodeState.Success, state);
     }
 
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -129,20 +129,20 @@ public sealed class ParallelNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -153,9 +153,9 @@ public sealed class ParallelNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

@@ -2,34 +2,22 @@
 
 namespace GroveGames.BehaviourTree.Tests.Nodes.Decorators;
 
-public sealed class AbortNodeTests
+public sealed class InvertNodeTests
 {
-    [Fact]
-    public void Tick_ConditionIsFalse_RunsTheChild()
+    [Theory]
+    [InlineData(NodeState.Success, NodeState.Failure)]
+    [InlineData(NodeState.Failure, NodeState.Success)]
+    [InlineData(NodeState.Running, NodeState.Running)]
+    public void Tick_ChildResult_IsMapped(NodeState childState, NodeState expected)
     {
-        var child = new TestNode(NodeState.Failure);
-        var tree = Start(root => root.Abort(static agent => !agent.IsReady, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.Invert(nodes.Add(new TestNode(childState))));
 
         var state = Tick(tree);
 
-        Assert.Equal(NodeState.Failure, state);
+        Assert.Equal(expected, state);
     }
 
-    [Fact]
-    public void Tick_ConditionTurnsTrue_AbortsTheRunningChildAndSucceeds()
-    {
-        var child = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Abort(static agent => !agent.IsReady, decorator => decorator.Add(child)));
-        Tick(tree);
-        tree.Context.SetReady(false);
-
-        var state = Tick(tree);
-
-        Assert.Equal(NodeState.Success, state);
-        Assert.Equal(1, child.AbortCount);
-    }
-
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -44,20 +32,20 @@ public sealed class AbortNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -68,9 +56,9 @@ public sealed class AbortNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

@@ -36,11 +36,11 @@ public sealed class NodeBuilderGeneratorTests
 
             public sealed class Tree : BehaviourTree<Agent>
             {
-                protected override void Build(NodeBuilder<Agent> root) => root.Sequence(static b => b.Move(2f).Move(3f, name: "Second"));
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Sequence(nodes.Move(2f), nodes.Move(3f, name: "Second"));
             }
             """);
 
-        Assert.Contains("public static global::GroveGames.BehaviourTree.NodeBuilder<global::Sample.Agent> Move(this global::GroveGames.BehaviourTree.NodeBuilder<global::Sample.Agent> builder, float range, string? name = null)", code);
+        Assert.Contains("public static global::GroveGames.BehaviourTree.Nodes.BehaviourNode Move(this global::GroveGames.BehaviourTree.NodeBuilder<global::Sample.Agent> builder, float range, string? name = null)", code);
         Assert.Contains("return builder.Add(new global::Sample.MoveNode(builder.GetService<global::Sample.IPathfinder>(), range), name);", code);
     }
 
@@ -70,7 +70,7 @@ public sealed class NodeBuilderGeneratorTests
 
             public sealed class Tree : BehaviourTree<Agent>
             {
-                protected override void Build(NodeBuilder<Agent> root) => root.Move(speed: Speed.Slow);
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Move(speed: Speed.Slow);
             }
             """);
 
@@ -79,7 +79,7 @@ public sealed class NodeBuilderGeneratorTests
     }
 
     [Fact]
-    public void Generate_GenericDecorator_TakesABuildFunctionAndKeepsItsConstraints()
+    public void Generate_GenericDecorator_TakesAChildAndKeepsItsConstraints()
     {
         GenerateValid("""
             public interface ITimed { }
@@ -94,7 +94,27 @@ public sealed class NodeBuilderGeneratorTests
 
             public sealed class Tree : BehaviourTree<TimedAgent>
             {
-                protected override void Build(NodeBuilder<TimedAgent> root) => root.TimeLimit(5f, static b => b.Condition(static _ => true), isStrict: true);
+                protected override BehaviourNode Build(NodeBuilder<TimedAgent> nodes) => nodes.TimeLimit(5f, nodes.Condition(static _ => true), isStrict: true);
+            }
+            """);
+    }
+
+    [Fact]
+    public void Generate_Composite_TakesChildrenWithAndWithoutAName()
+    {
+        GenerateValid("""
+            [BehaviourNode]
+            public sealed class ShuffleNode<TContext> : Composite<TContext> where TContext : class
+            {
+                public ShuffleNode(IPathfinder pathfinder, [NodeParameter] int seed, [NodeParameter] float weight = 1f) { }
+                protected override NodeState Tick(TContext context, float deltaTime) => NodeState.Success;
+            }
+
+            public sealed class Tree : BehaviourTree<Agent>
+            {
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Shuffle("Patrol", 1, 2f,
+                    nodes.Shuffle(1, 2f, nodes.Condition(static _ => true), nodes.Condition(static _ => false)),
+                    nodes.Condition(static _ => true));
             }
             """);
     }
@@ -106,13 +126,13 @@ public sealed class NodeBuilderGeneratorTests
             [BehaviourNode]
             internal sealed class ShuffleNode : Composite<Agent>
             {
-                internal ShuffleNode([NodeParameter] string name, [NodeParameter] int build, [NodeParameter] int builder, [NodeParameter] int @event) { }
+                internal ShuffleNode([NodeParameter] string name, [NodeParameter] int children, [NodeParameter] int builder, [NodeParameter] int @event) { }
                 protected override NodeState Tick(Agent context, float deltaTime) => NodeState.Success;
             }
 
             public sealed class Tree : BehaviourTree<Agent>
             {
-                protected override void Build(NodeBuilder<Agent> root) => root.Shuffle("a", 1, 2, 3, static b => b.Condition(static _ => true));
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Shuffle("a", 1, 2, 3, nodes.Condition(static _ => true));
             }
             """);
     }
@@ -141,7 +161,7 @@ public sealed class NodeBuilderGeneratorTests
 
             public sealed class Tree : BehaviourTree<Agent>
             {
-                protected override void Build(NodeBuilder<Agent> root) => root.Sequence(static b => b.Wait().Rest());
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Sequence(nodes.Wait(), nodes.Rest());
             }
             """);
     }
@@ -162,7 +182,7 @@ public sealed class NodeBuilderGeneratorTests
 
             public sealed class Tree : BehaviourTree<Agent>
             {
-                protected override void Build(NodeBuilder<Agent> root) => root.Sequence(static b => b.Wait().Wait<int>().Rest().Enemy_Rest());
+                protected override BehaviourNode Build(NodeBuilder<Agent> nodes) => nodes.Sequence(nodes.Wait(), nodes.Wait<int>(), nodes.Rest(), nodes.Enemy_Rest());
             }
             """);
     }

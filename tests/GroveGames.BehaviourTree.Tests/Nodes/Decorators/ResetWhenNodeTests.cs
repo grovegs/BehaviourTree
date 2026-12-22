@@ -2,13 +2,13 @@
 
 namespace GroveGames.BehaviourTree.Tests.Nodes.Decorators;
 
-public sealed class ResetNodeTests
+public sealed class ResetWhenNodeTests
 {
     [Fact]
     public void Tick_ConditionTurnsTrue_ClearsWhatTheBranchRemembers()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Reset(static agent => !agent.IsReady, reset => reset.SuccessOnce(once => once.Add(child))));
+        var tree = Start(nodes => nodes.ResetWhen(static agent => !agent.IsReady, nodes.SuccessOnce(nodes.Add(child))));
         Tick(tree);
         Tick(tree);
         tree.Context.SetReady(false);
@@ -25,7 +25,7 @@ public sealed class ResetNodeTests
     public void Tick_ConditionTurnsTrue_AbortsTheRunningChild()
     {
         var child = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Reset(static agent => !agent.IsReady, decorator => decorator.Add(child)));
+        var tree = Start(nodes => nodes.ResetWhen(static agent => !agent.IsReady, nodes.Add(child)));
         Tick(tree);
         tree.Context.SetReady(false);
 
@@ -39,9 +39,9 @@ public sealed class ResetNodeTests
     public void Tick_AbortThrows_StillClearsWhatTheBranchRemembers()
     {
         var child = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Reset(static agent => !agent.IsReady, reset => reset.Sequence(sequence => sequence
-            .SuccessOnce(once => once.Add(child))
-            .Add(new ThrowingNode()))));
+        var tree = Start(nodes => nodes.ResetWhen(static agent => !agent.IsReady, nodes.Sequence(
+            nodes.SuccessOnce(nodes.Add(child)),
+            nodes.Add(new ThrowingNode()))));
         Tick(tree);
         tree.Context.SetReady(false);
 
@@ -53,7 +53,7 @@ public sealed class ResetNodeTests
         Assert.Equal(2, child.TickCount);
     }
 
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -68,20 +68,20 @@ public sealed class ResetNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -92,9 +92,9 @@ public sealed class ResetNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

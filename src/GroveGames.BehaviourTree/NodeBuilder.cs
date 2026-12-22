@@ -27,176 +27,195 @@ public sealed class NodeBuilder<TContext>
         return _services?.GetService(typeof(TService)) is TService service ? service : throw new InvalidOperationException($"A node needs {typeof(TService)}, but the tree's factory has no such service.");
     }
 
-    public NodeBuilder<TContext> Add(BehaviourNode<TContext> node, string? name = null)
+    public BehaviourNode Add(BehaviourNode<TContext> node, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(node);
 
         if (node is Composite<TContext> or Decorator<TContext>)
         {
-            throw new ArgumentException($"{node.GetType().Name} takes child nodes. Pass a build function that adds them.", nameof(node));
+            throw new ArgumentException($"{node.GetType().Name} takes child nodes. Pass them after the node.", nameof(node));
         }
 
         node.SetContext(_context);
-        return AddLeaf(node, name);
+        return AddNode(node, name);
     }
 
-    public NodeBuilder<TContext> Add(Composite<TContext> node, Action<NodeBuilder<TContext>> build, string? name = null)
+    public BehaviourNode Add(Composite<TContext> node, params BehaviourNode[] children)
+    {
+        CheckComposite(node, children);
+        node.SetContext(_context);
+        return AddComposite(node, children);
+    }
+
+    public BehaviourNode Add(Composite<TContext> node, string? name, params BehaviourNode[] children)
+    {
+        CheckComposite(node, children);
+        node.SetContext(_context);
+        return AddComposite(node, children, name);
+    }
+
+    public BehaviourNode Add(Decorator<TContext> node, BehaviourNode child, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(node);
-        ArgumentNullException.ThrowIfNull(build);
 
         node.SetContext(_context);
-        return AddComposite(node, build, name);
+        return AddDecorator(node, child, name);
     }
 
-    public NodeBuilder<TContext> Add(Decorator<TContext> node, Action<NodeBuilder<TContext>> build, string? name = null)
+    public BehaviourNode Selector(params BehaviourNode[] children)
+    {
+        return AddComposite(new SelectorNode(), children);
+    }
+
+    public BehaviourNode Selector(string name, params BehaviourNode[] children)
+    {
+        return AddComposite(new SelectorNode(), children, name);
+    }
+
+    public BehaviourNode PrioritySelector(params BehaviourNode[] children)
+    {
+        return AddComposite(new PrioritySelectorNode(), children);
+    }
+
+    public BehaviourNode PrioritySelector(string name, params BehaviourNode[] children)
+    {
+        return AddComposite(new PrioritySelectorNode(), children, name);
+    }
+
+    public BehaviourNode Sequence(params BehaviourNode[] children)
+    {
+        return AddComposite(new SequenceNode(), children);
+    }
+
+    public BehaviourNode Sequence(string name, params BehaviourNode[] children)
+    {
+        return AddComposite(new SequenceNode(), children, name);
+    }
+
+    public BehaviourNode Parallel(ParallelPolicy policy, params BehaviourNode[] children)
+    {
+        return AddComposite(new ParallelNode(policy), children);
+    }
+
+    public BehaviourNode Parallel(string name, ParallelPolicy policy, params BehaviourNode[] children)
+    {
+        return AddComposite(new ParallelNode(policy), children, name);
+    }
+
+    public BehaviourNode Condition(Func<TContext, bool> condition, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        return AddNode(new ConditionNode<TContext>(_context, condition), name);
+    }
+
+    public BehaviourNode While(Func<TContext, bool> condition, BehaviourNode child, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        return AddDecorator(new WhileNode<TContext>(_context, condition), child, name);
+    }
+
+    public BehaviourNode Until(Func<TContext, bool> condition, BehaviourNode child, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        return AddDecorator(new UntilNode<TContext>(_context, condition), child, name);
+    }
+
+    public BehaviourNode ResetWhen(Func<TContext, bool> condition, BehaviourNode child, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+
+        return AddDecorator(new ResetWhenNode<TContext>(_context, condition), child, name);
+    }
+
+    public BehaviourNode Cooldown(float duration, BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new CooldownNode(duration), child, name);
+    }
+
+    public BehaviourNode Delay(float duration, BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new DelayNode(duration), child, name);
+    }
+
+    public BehaviourNode Repeat(RepeatMode mode, BehaviourNode child, int maxCount = -1, string? name = null)
+    {
+        return AddDecorator(new RepeatNode(mode, maxCount), child, name);
+    }
+
+    public BehaviourNode Invert(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new InvertNode(), child, name);
+    }
+
+    public BehaviourNode AlwaysSucceed(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new AlwaysSucceedNode(), child, name);
+    }
+
+    public BehaviourNode AlwaysFail(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new AlwaysFailNode(), child, name);
+    }
+
+    public BehaviourNode SuccessOnce(BehaviourNode child, string? name = null)
+    {
+        return AddDecorator(new SuccessOnceNode(), child, name);
+    }
+
+    internal BehaviourNode CheckRoot(BehaviourNode? root, string treeName)
+    {
+        if (root is null || !_nodes.Contains(root))
+        {
+            throw new InvalidOperationException($"{treeName} must return a node of its own {nameof(NodeBuilder<TContext>)} from Build.");
+        }
+
+        foreach (var node in _nodes)
+        {
+            if (node != root && !node.HasParent)
+            {
+                throw new InvalidOperationException($"{node.Name} was added in {treeName}, but it is not under the node that Build returns.");
+            }
+        }
+
+        return root;
+    }
+
+    private static void CheckComposite(Composite<TContext> node, BehaviourNode[] children)
     {
         ArgumentNullException.ThrowIfNull(node);
-        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(children);
 
-        node.SetContext(_context);
-        return AddDecorator(node, build, name);
+        if (children.Length == 0)
+        {
+            throw new ArgumentException($"{node.GetType().Name} takes child nodes. Pass them after the node.", nameof(children));
+        }
     }
 
-    public NodeBuilder<TContext> Selector(Action<NodeBuilder<TContext>> build)
+    private BehaviourNode AddComposite(BehaviourNode node, BehaviourNode[] children, string? name = null)
     {
-        return AddComposite(new SelectorNode(), build);
+        ArgumentNullException.ThrowIfNull(children);
+
+        AddNode(node, name);
+        node.SetChildren([.. children]);
+        return node;
     }
 
-    public NodeBuilder<TContext> Selector(string name, Action<NodeBuilder<TContext>> build)
+    private BehaviourNode AddDecorator(BehaviourNode node, BehaviourNode child, string? name)
     {
-        return AddComposite(new SelectorNode(), build, name);
+        ArgumentNullException.ThrowIfNull(child);
+
+        AddNode(node, name);
+        node.SetChildren([child]);
+        return node;
     }
 
-    public NodeBuilder<TContext> PrioritySelector(Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new PrioritySelectorNode(), build);
-    }
-
-    public NodeBuilder<TContext> PrioritySelector(string name, Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new PrioritySelectorNode(), build, name);
-    }
-
-    public NodeBuilder<TContext> Sequence(Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new SequenceNode(), build);
-    }
-
-    public NodeBuilder<TContext> Sequence(string name, Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new SequenceNode(), build, name);
-    }
-
-    public NodeBuilder<TContext> Parallel(ParallelPolicy policy, Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new ParallelNode(policy), build);
-    }
-
-    public NodeBuilder<TContext> Parallel(string name, ParallelPolicy policy, Action<NodeBuilder<TContext>> build)
-    {
-        return AddComposite(new ParallelNode(policy), build, name);
-    }
-
-    public NodeBuilder<TContext> Condition(Func<TContext, bool> condition, string? name = null)
-    {
-        ArgumentNullException.ThrowIfNull(condition);
-
-        return AddLeaf(new ConditionNode<TContext>(_context, condition), name);
-    }
-
-    public NodeBuilder<TContext> Conditional(Func<TContext, bool> condition, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        ArgumentNullException.ThrowIfNull(condition);
-
-        return AddDecorator(new ConditionalNode<TContext>(_context, condition), build, name);
-    }
-
-    public NodeBuilder<TContext> Abort(Func<TContext, bool> condition, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        ArgumentNullException.ThrowIfNull(condition);
-
-        return AddDecorator(new AbortNode<TContext>(_context, condition), build, name);
-    }
-
-    public NodeBuilder<TContext> Reset(Func<TContext, bool> condition, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        ArgumentNullException.ThrowIfNull(condition);
-
-        return AddDecorator(new ResetNode<TContext>(_context, condition), build, name);
-    }
-
-    public NodeBuilder<TContext> Cooldown(float duration, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new CooldownNode(duration), build, name);
-    }
-
-    public NodeBuilder<TContext> Delayer(float duration, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new DelayerNode(duration), build, name);
-    }
-
-    public NodeBuilder<TContext> Repeater(RepeatMode mode, Action<NodeBuilder<TContext>> build, int maxCount = -1, string? name = null)
-    {
-        return AddDecorator(new RepeaterNode(mode, maxCount), build, name);
-    }
-
-    public NodeBuilder<TContext> Inverter(Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new InverterNode(), build, name);
-    }
-
-    public NodeBuilder<TContext> Succeeder(Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new SucceederNode(), build, name);
-    }
-
-    public NodeBuilder<TContext> Failer(Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new FailerNode(), build, name);
-    }
-
-    public NodeBuilder<TContext> SuccessOnce(Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        return AddDecorator(new SuccessOnceNode(), build, name);
-    }
-
-    internal BehaviourNode GetSingleNode(string parentName)
-    {
-        return _nodes.Count == 1 ? _nodes[0] : throw new InvalidOperationException($"{parentName} takes exactly one child node, but {_nodes.Count} were added.");
-    }
-
-    private NodeBuilder<TContext> AddLeaf(BehaviourNode node, string? name)
+    private BehaviourNode AddNode(BehaviourNode node, string? name)
     {
         node.Attach(_clock, name);
         _nodes.Add(node);
-        return this;
-    }
-
-    private NodeBuilder<TContext> AddComposite(BehaviourNode node, Action<NodeBuilder<TContext>> build, string? name = null)
-    {
-        ArgumentNullException.ThrowIfNull(build);
-
-        node.Attach(_clock, name);
-        node.SetChildren([.. BuildChildren(build)._nodes]);
-        _nodes.Add(node);
-        return this;
-    }
-
-    private NodeBuilder<TContext> AddDecorator(BehaviourNode node, Action<NodeBuilder<TContext>> build, string? name)
-    {
-        ArgumentNullException.ThrowIfNull(build);
-
-        node.Attach(_clock, name);
-        node.SetChildren([BuildChildren(build).GetSingleNode(node.Name)]);
-        _nodes.Add(node);
-        return this;
-    }
-
-    private NodeBuilder<TContext> BuildChildren(Action<NodeBuilder<TContext>> build)
-    {
-        var children = new NodeBuilder<TContext>(_context, _services, _clock);
-        build(children);
-        return children;
+        return node;
     }
 }

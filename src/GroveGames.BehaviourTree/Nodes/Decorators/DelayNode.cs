@@ -1,11 +1,11 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class DelayerNode : BehaviourNode
+internal sealed class DelayNode : BehaviourNode
 {
     private readonly float _duration;
     private double _readyTime;
 
-    public DelayerNode(float duration)
+    public DelayNode(float duration)
     {
         _duration = duration;
     }

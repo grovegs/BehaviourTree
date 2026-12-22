@@ -122,9 +122,9 @@ namespace GroveGames.BehaviourTree.Unity.DependencyInjection.Tests
 
         private sealed class TestTree : BehaviourTree<TestAgent>
         {
-            protected override void Build(NodeBuilder<TestAgent> root)
+            protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
             {
-                root.Add(new TestNode(root.GetService<TestService>()));
+                return nodes.Add(new TestNode(nodes.GetService<TestService>()));
             }
         }
     }

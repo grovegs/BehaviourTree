@@ -7,9 +7,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherConditionTurnsTrue_AbortsTheRunningBranchBeforeStartingTheHigherOne()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Conditional(static agent => agent.IsReady, static attack => attack.Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         var tree = Start(agent);
         tree.Tick(1f);
         agent.SetReady(true);
@@ -22,9 +22,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherConditionStaysFalse_ContinuesTheRunningBranch()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Conditional(static agent => agent.IsReady, static attack => attack.Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -36,9 +36,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_LowerConditionIsTrue_DoesNotInterruptTheHigherBranch()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Add(new TestNode("attack", NodeState.Running))
-            .Conditional(static agent => agent.IsReady, static patrol => patrol.Add(new TestNode("patrol", NodeState.Running)))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Add(new TestNode("attack", NodeState.Running)),
+            nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("patrol", NodeState.Running)))));
         var tree = Start(agent);
         agent.SetReady(true);
 
@@ -51,9 +51,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherConditionTurnsFalse_FallsBackToTheLowerBranch()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Conditional(static agent => agent.IsReady, static attack => attack.Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         agent.SetReady(true);
         var tree = Start(agent);
         tree.Tick(1f);
@@ -67,9 +67,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherBranchHasNoCondition_DoesNotInterrupt()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Add(new TestNode("first", NodeState.Failure))
-            .Add(new TestNode("second", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Add(new TestNode("first", NodeState.Failure)),
+            nodes.Add(new TestNode("second", NodeState.Running))));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -81,12 +81,12 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherSequenceBeginsWithConditions_InterruptsWhenAllAreTrue()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Sequence(static attack => attack
-                .Condition(static _ => true)
-                .Condition(static agent => agent.IsReady)
-                .Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Sequence(
+                nodes.Condition(static _ => true),
+                nodes.Condition(static agent => agent.IsReady),
+                nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -100,9 +100,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherBranchIsOnCooldown_DoesNotInterruptUntilItIsReady()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Conditional(static agent => agent.IsReady, static attack => attack.Cooldown(2f, static cooldown => cooldown.Add(new TestNode("attack", NodeState.Failure))))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.While(static agent => agent.IsReady, nodes.Cooldown(2f, nodes.Add(new TestNode("attack", NodeState.Failure)))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         agent.SetReady(true);
         var tree = Start(agent);
         tree.Tick(1f);
@@ -120,13 +120,13 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_ConditionAfterANestedConditionIsFalse_DoesNotInterrupt()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Sequence(static attack => attack
-                .Selector(static any => any.Condition(static _ => false).Condition(static _ => true))
-                .Inverter(static not => not.Condition(static agent => agent.IsReady))
-                .Condition(static agent => agent.IsReady)
-                .Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Sequence(
+                nodes.Selector(nodes.Condition(static _ => false), nodes.Condition(static _ => true)),
+                nodes.Invert(nodes.Condition(static agent => agent.IsReady)),
+                nodes.Condition(static agent => agent.IsReady),
+                nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         var tree = Start(agent);
 
         tree.Tick(1f);
@@ -140,11 +140,11 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherBranchHasAnInvertedCondition_InterruptsWhenItTurnsFalse()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Sequence(static attack => attack
-                .Inverter(static not => not.Condition(static agent => agent.IsReady))
-                .Add(new TestNode("attack", NodeState.Running)))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Sequence(
+                nodes.Invert(nodes.Condition(static agent => agent.IsReady)),
+                nodes.Add(new TestNode("attack", NodeState.Running))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         agent.SetReady(true);
         var tree = Start(agent);
         tree.Tick(1f);
@@ -158,11 +158,11 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_HigherBranchIsASelectorWithAReadyChild_Interrupts()
     {
-        var agent = new TestAgent(static root => root.PrioritySelector(static selector => selector
-            .Selector(static combat => combat
-                .Conditional(static _ => false, static flee => flee.Add(new TestNode("flee", NodeState.Running)))
-                .Conditional(static agent => agent.IsReady, static attack => attack.Add(new TestNode("attack", NodeState.Running))))
-            .Add(new TestNode("patrol", NodeState.Running))));
+        var agent = new TestAgent(static nodes => nodes.PrioritySelector(
+            nodes.Selector(
+                nodes.While(static _ => false, nodes.Add(new TestNode("flee", NodeState.Running))),
+                nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("attack", NodeState.Running)))),
+            nodes.Add(new TestNode("patrol", NodeState.Running))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -176,9 +176,9 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_InsideASequence_StillInterrupts()
     {
-        var agent = new TestAgent(static root => root.Sequence(static sequence => sequence.PrioritySelector(static selector => selector
-            .Conditional(static agent => agent.IsReady, static attack => attack.Add(new TestNode("attack", NodeState.Success)))
-            .Add(new TestNode("patrol", NodeState.Running)))));
+        var agent = new TestAgent(static nodes => nodes.Sequence(nodes.PrioritySelector(
+            nodes.While(static agent => agent.IsReady, nodes.Add(new TestNode("attack", NodeState.Success))),
+            nodes.Add(new TestNode("patrol", NodeState.Running)))));
         var tree = Start(agent);
         tree.Tick(1f);
         tree.Tick(1f);
@@ -193,7 +193,7 @@ public sealed class PrioritySelectorNodeTests
     [Fact]
     public void Tick_NoChildren_ReturnsFailure()
     {
-        var tree = Start(new TestAgent(static root => root.PrioritySelector("empty", static _ => { })));
+        var tree = Start(new TestAgent(static nodes => nodes.PrioritySelector("empty")));
 
         tree.Tick(1f);
 
@@ -209,23 +209,23 @@ public sealed class PrioritySelectorNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private readonly List<string> _events;
         private bool _isReady;
 
         public List<string> Events => _events;
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _events = [];
             _isReady = false;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -236,9 +236,9 @@ public sealed class PrioritySelectorNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

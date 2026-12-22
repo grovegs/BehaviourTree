@@ -1,13 +1,13 @@
 ﻿namespace GroveGames.BehaviourTree.Nodes.Decorators;
 
-internal sealed class RepeaterNode : BehaviourNode
+internal sealed class RepeatNode : BehaviourNode
 {
     private readonly RepeatMode _mode;
     private readonly int _maxCount;
     private int _count;
     private int _countedRun;
 
-    public RepeaterNode(RepeatMode mode, int maxCount)
+    public RepeatNode(RepeatMode mode, int maxCount)
     {
         if (mode == RepeatMode.FixedCount)
         {

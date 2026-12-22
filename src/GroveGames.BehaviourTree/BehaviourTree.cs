@@ -17,7 +17,7 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
         _context = default!;
     }
 
-    protected abstract void Build(NodeBuilder<TContext> root);
+    protected abstract BehaviourNode Build(NodeBuilder<TContext> nodes);
 
     public void Start()
     {
@@ -38,9 +38,9 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
     {
         _context = context;
         var clock = new TreeClock();
-        var builder = new NodeBuilder<TContext>(context, services, clock);
-        Build(builder);
-        _runner = new TreeRunner(this, builder.GetSingleNode(Name), clock, tracer);
+        var nodes = new NodeBuilder<TContext>(context, services, clock);
+        var root = nodes.CheckRoot(Build(nodes), Name);
+        _runner = new TreeRunner(this, root, clock, tracer);
     }
 
     private TreeRunner GetRunner()

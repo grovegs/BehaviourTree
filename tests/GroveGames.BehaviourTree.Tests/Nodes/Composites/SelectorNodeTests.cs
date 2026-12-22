@@ -9,7 +9,7 @@ public sealed class SelectorNodeTests
     {
         var first = new TestNode(NodeState.Failure);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Selector(children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Selector(nodes.Add(first), nodes.Add(second)));
 
         var state = Tick(tree);
 
@@ -22,7 +22,7 @@ public sealed class SelectorNodeTests
     {
         var first = new TestNode(NodeState.Success);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Selector(children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Selector(nodes.Add(first), nodes.Add(second)));
 
         Tick(tree);
 
@@ -34,7 +34,7 @@ public sealed class SelectorNodeTests
     {
         var first = new TestNode(NodeState.Failure);
         var second = new TestNode(NodeState.Failure);
-        var tree = Start(root => root.Selector(children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Selector(nodes.Add(first), nodes.Add(second)));
 
         var state = Tick(tree);
 
@@ -46,7 +46,7 @@ public sealed class SelectorNodeTests
     {
         var first = new TestNode(NodeState.Failure);
         var second = new TestNode(NodeState.Running);
-        var tree = Start(root => root.Selector(children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Selector(nodes.Add(first), nodes.Add(second)));
 
         Tick(tree);
         Tick(tree);
@@ -60,7 +60,7 @@ public sealed class SelectorNodeTests
     {
         var first = new TestNode(NodeState.Failure);
         var second = new TestNode(NodeState.Success);
-        var tree = Start(root => root.Selector(children => children.Add(first).Add(second)));
+        var tree = Start(nodes => nodes.Selector(nodes.Add(first), nodes.Add(second)));
 
         Tick(tree);
         Tick(tree);
@@ -71,14 +71,14 @@ public sealed class SelectorNodeTests
     [Fact]
     public void Tick_NoChildren_ReturnsFailure()
     {
-        var tree = Start(root => root.Selector(_ => { }));
+        var tree = Start(nodes => nodes.Selector());
 
         var state = Tick(tree);
 
         Assert.Equal(NodeState.Failure, state);
     }
 
-    private static TestTree Start(Action<NodeBuilder<TestAgent>> build)
+    private static TestTree Start(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(new TestAgent(build));
         tree.Start();
@@ -93,20 +93,20 @@ public sealed class SelectorNodeTests
 
     private sealed class TestAgent
     {
-        private readonly Action<NodeBuilder<TestAgent>> _build;
+        private readonly Func<NodeBuilder<TestAgent>, BehaviourNode> _build;
         private bool _isReady;
 
         public bool IsReady => _isReady;
 
-        public TestAgent(Action<NodeBuilder<TestAgent>> build)
+        public TestAgent(Func<NodeBuilder<TestAgent>, BehaviourNode> build)
         {
             _build = build;
             _isReady = true;
         }
 
-        public void BuildNodes(NodeBuilder<TestAgent> root)
+        public BehaviourNode BuildNodes(NodeBuilder<TestAgent> nodes)
         {
-            _build(root);
+            return _build(nodes);
         }
 
         public void SetReady(bool isReady)
@@ -117,9 +117,9 @@ public sealed class SelectorNodeTests
 
     private sealed class TestTree : BehaviourTree<TestAgent>
     {
-        protected override void Build(NodeBuilder<TestAgent> root)
+        protected override BehaviourNode Build(NodeBuilder<TestAgent> nodes)
         {
-            root.Context.BuildNodes(root);
+            return nodes.Context.BuildNodes(nodes);
         }
     }
 

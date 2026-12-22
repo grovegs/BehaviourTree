@@ -1,6 +1,6 @@
 # GroveGames.BehaviourTree
 
-A behaviour tree framework for AI in C#, with **Unity** and **Godot** integrations. Nodes have a clear lifecycle and a typed context, trees are described with a fluent builder, and ticking a tree allocates nothing.
+A behaviour tree framework for AI in C#, with **Unity** and **Godot** integrations. Nodes have a clear lifecycle and a typed context, a tree is written as nested calls that have its shape, and ticking a tree allocates nothing.
 
 [![Build Status](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml)
@@ -13,7 +13,7 @@ A behaviour tree framework for AI in C#, with **Unity** and **Godot** integratio
 
 - **Reliable lifecycle**: every node that was entered gets exactly one `Exit`, and `Abort` only when it was interrupted.
 - **Typed context**: nodes and conditions receive your own context type, so lambdas can be `static` and capture nothing.
-- **Generated builder methods**: `[BehaviourNode]` on `MoveNode` gives you `.Move(...)`, with services resolved for you.
+- **Generated builder methods**: `[BehaviourNode]` on `MoveNode` gives you `nodes.Move(...)`, with services resolved for you.
 - **No allocations** on `Start`, `Tick` and `Stop`.
 - **Its own clock**: a tree's time only moves in `Tick`, so cooldowns pause with the tree.
 - **AOT friendly**: works with IL2CPP and NativeAOT. Targets `netstandard2.1` and `net10.0`.
@@ -83,36 +83,37 @@ public sealed class MoveNode : BehaviourNode<Enemy>
 }
 ```
 
-| Method  | Called                                                                                         |
-| ------- | ---------------------------------------------------------------------------------------------- |
-| `Enter` | Before the first `Tick` of a run                                                               |
-| `Tick`  | Every tick while the node runs; returns `Running`, `Success` or `Failure`                      |
-| `Abort` | When the node is interrupted while it runs, before `Exit`                                      |
-| `Exit`  | When the run ends, whether it finished or was interrupted                                      |
-| `Reset` | When the tree starts, or a `Reset` node clears its branch: forget everything kept between runs |
+| Method  | Called                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------- |
+| `Enter` | Before the first `Tick` of a run                                                            |
+| `Tick`  | Every tick while the node runs; returns `Running`, `Success` or `Failure`                   |
+| `Abort` | When the node is interrupted while it runs, before `Exit`                                   |
+| `Exit`  | When the run ends, whether it finished or was interrupted                                   |
+| `Reset` | When the tree starts, or `ResetWhen` clears its branch: forget everything kept between runs |
 
 `[BehaviourNode]` generates a builder method named after the class, without its `Node` suffix. Constructor parameters marked `[NodeParameter]` become the method's parameters. The rest are services, which come from the `IServiceProvider` the factory was given; a missing service throws when the tree is created, even if the parameter is optional.
 
-A node without the attribute can still be added with `.Add(new MoveNode(...))`.
+A node without the attribute goes through `nodes.Add(new MoveNode(...))`.
 
 ### Building a Tree
 
-Inherit from `BehaviourTree<TContext>` and describe the nodes in `Build`:
+Inherit from `BehaviourTree<TContext>` and return the root node from `Build`:
 
 ```csharp
 using GroveGames.BehaviourTree;
+using GroveGames.BehaviourTree.Nodes;
 
 public sealed class EnemyTree : BehaviourTree<Enemy>
 {
-    protected override void Build(NodeBuilder<Enemy> root)
+    protected override BehaviourNode Build(NodeBuilder<Enemy> nodes)
     {
-        root.Selector("Decide", static decide => decide
-            .Sequence("Attack", static attack => attack
-                .Condition(static enemy => !enemy.IsStunned)
-                .HasLineOfSight()
-                .Move(attack.Context.AttackRange - 0.1f)
-                .Cooldown(1f, static cooldown => cooldown.Shoot()))
-            .Wander());
+        return nodes.Selector("Decide",
+            nodes.Sequence("Attack",
+                nodes.Condition(static enemy => !enemy.IsStunned),
+                nodes.HasLineOfSight(),
+                nodes.Move(nodes.Context.AttackRange - 0.1f),
+                nodes.Cooldown(1f, nodes.Shoot())),
+            nodes.Wander());
     }
 }
 ```
@@ -128,7 +129,9 @@ graph TD
     Decide --> Wander
 ```
 
-`Build` runs once, when the tree is created. A branch used in several trees is a static method that takes a `NodeBuilder<TContext>`: `.Sequence(AttackBranch.Build)`.
+`Build` runs once, when the tree is created, so `nodes.Context` is read once too. Use a condition for anything that changes.
+
+A branch used in several places is a static method that takes the `NodeBuilder<TContext>` and returns a node: `AttackBranch.Build(nodes)`. Call it once for each place, because a node belongs to a single place in a single tree. Creating a tree throws when a node is used twice or left out of the tree.
 
 ### Running a Tree
 
@@ -149,22 +152,23 @@ tree.Stop();
 
 ### Built-in Nodes
 
-| Method                     | Behaviour                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Selector`                 | Runs children in order until one succeeds; resumes the running child                            |
-| `PrioritySelector`         | Like `Selector`, but a higher child takes over as soon as its conditions hold                   |
-| `Sequence`                 | Runs children in order until one fails; resumes the running child                               |
-| `Parallel(policy)`         | Runs all children each tick; a child that finished is not run again until the node starts again |
-| `Condition(condition)`     | A leaf: `Success` when the condition is true, otherwise `Failure`                               |
-| `Conditional(condition)`   | Runs its child while the condition is true; aborts it and fails when it turns false             |
-| `Abort(condition)`         | Runs its child until the condition is true, then aborts it and succeeds                         |
-| `Reset(condition)`         | Like `Abort`, and also clears what the branch remembers                                         |
-| `Cooldown(duration)`       | Fails for `duration` seconds after its child finishes, even while the branch is not visited     |
-| `Delayer(duration)`        | Waits once, then runs its child                                                                 |
-| `Repeater(mode, maxCount)` | Runs its child again: a fixed count, until success, until failure or forever                    |
-| `Inverter`                 | Swaps `Success` and `Failure`                                                                   |
-| `Succeeder`, `Failer`      | Always `Success` or `Failure` once the child finishes                                           |
-| `SuccessOnce`              | Fails after its child has succeeded once                                                        |
+| Method                   | Behaviour                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `Selector`               | Runs children in order until one succeeds; resumes the running child                            |
+| `PrioritySelector`       | Like `Selector`, but a higher child takes over as soon as its conditions hold                   |
+| `Sequence`               | Runs children in order until one fails; resumes the running child                               |
+| `Parallel(policy)`       | Runs all children each tick; a child that finished is not run again until the node starts again |
+| `Condition(condition)`   | A leaf: `Success` when the condition is true, otherwise `Failure`                               |
+| `While(condition)`       | Runs its child while the condition is true; aborts it and fails when it turns false             |
+| `Until(condition)`       | Runs its child until the condition is true, then aborts it and succeeds                         |
+| `ResetWhen(condition)`   | Like `Until`, and also clears what the branch remembers                                         |
+| `Cooldown(duration)`     | Fails for `duration` seconds after its child finishes, even while the branch is not visited     |
+| `Delay(duration)`        | Waits once, then runs its child                                                                 |
+| `Repeat(mode, maxCount)` | Runs its child again: a fixed count, until success, until failure or forever                    |
+| `Invert`                 | Swaps `Success` and `Failure`                                                                   |
+| `AlwaysSucceed`          | `Success` once the child finishes, whatever it returned                                         |
+| `AlwaysFail`             | `Failure` once the child finishes, whatever it returned                                         |
+| `SuccessOnce`            | Fails after its child has succeeded once                                                        |
 
 `Parallel` policies: `AnySuccess` succeeds with the first success, `FirstFailure` fails with the first failure and succeeds when every child does, `AllSuccess` waits for every child. Children still running when it resolves are aborted.
 
@@ -173,20 +177,20 @@ tree.Stop();
 A `Selector` stays with its running child until that child finishes. A `PrioritySelector` also checks the children above it on every tick, and switches when one of them is ready:
 
 ```csharp
-root.PrioritySelector(static decide => decide
-    .Conditional(static enemy => enemy.IsAttacked, static defend => defend.Defend())
-    .Wander());
+return nodes.PrioritySelector(
+    nodes.While(static enemy => enemy.IsAttacked, nodes.Defend()),
+    nodes.Wander());
 ```
 
 The running child is aborted and exited before the higher one is entered. The check only looks at conditions and never enters a node:
 
-- `Condition` is ready when its condition is true. `Conditional` is too, unless its child is blocked.
-- `Inverter` is ready when it wraps only conditions and they do not hold.
+- `Condition` is ready when its condition is true. `While` is too, unless its child is blocked.
+- `Invert` is ready when it wraps only conditions and they do not hold.
 - `Sequence` is ready when all of its leading conditions are true.
 - `Selector` and `PrioritySelector` are ready when one of their children is.
 - `Cooldown` and `SuccessOnce` are not ready while they block their child.
 
-Other nodes, custom ones included, do not interrupt on their own. Put them under a `Conditional`.
+Other nodes, custom ones included, do not interrupt on their own. Put them under a `While`.
 
 A ready branch that fails right away still interrupts, so the lower branch starts again on every such tick. Put everything that decides whether a branch can run in its conditions.
 
@@ -221,7 +225,9 @@ public sealed class TimeLimitNode<TContext> : Decorator<TContext>
 }
 ```
 
-The generated method takes the build function after the required parameters: `.TimeLimit(5f, static limit => limit.Move(1f))`.
+The generated method takes the child after the required parameters: `nodes.TimeLimit(5f, nodes.Move(1f))`.
+
+A composite takes its children last, and an optional name first: `nodes.Shuffle("Patrol", 3, nodes.Wander(), nodes.Rest())`. Default values of its constructor parameters are not used, because the children follow them. If its first parameter is a string, a single leading string is that parameter, not the name.
 
 ### Analyzers
 
@@ -391,22 +397,25 @@ IL2CPP was measured in the iOS Simulator.
 
 ## Migrating from 1.x
 
-| 1.x                                              | 2.0                                                     |
-| ------------------------------------------------ | ------------------------------------------------------- |
-| `Evaluate(deltaTime)`, `return _nodeState = ...` | `Tick(context, deltaTime)`, `return ...`                |
-| `StartEvaluate`, `EndEvaluate`                   | `Enter`, `Exit`                                         |
-| `Abort()` and `Reset()` both cleaning up         | `Exit` cleans up; `Abort` only handles the interruption |
-| `SetupTree`, `Attach(new Move())`                | `Build`, `.Move()`                                      |
-| `Enable`, `Disable`, `Abort`, `Reset` on a tree  | `Start`, `Stop`                                         |
-| `ChildTree`                                      | A static method that takes a `NodeBuilder<TContext>`    |
-| `BehaviourTreeMono`, `GodotBehaviourTree`        | Any owner that ticks the tree                           |
+| 1.x                                              | 2.0                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------- |
+| `Evaluate(deltaTime)`, `return _nodeState = ...` | `Tick(context, deltaTime)`, `return ...`                                  |
+| `StartEvaluate`, `EndEvaluate`                   | `Enter`, `Exit`                                                           |
+| `Abort()` and `Reset()` both cleaning up         | `Exit` cleans up; `Abort` only handles the interruption                   |
+| `SetupTree`, `Attach(new Move())`                | `Build` returns `nodes.Move()`                                            |
+| `Enable`, `Disable`, `Abort`, `Reset` on a tree  | `Start`, `Stop`                                                           |
+| `Conditional`, `Abort`, `Reset` in a tree        | `While`, `Until`, `ResetWhen`                                             |
+| `Delayer`, `Repeater`, `Inverter`                | `Delay`, `Repeat`, `Invert`                                               |
+| `Succeeder`, `Failer`                            | `AlwaysSucceed`, `AlwaysFail`                                             |
+| `ChildTree`                                      | A static method that takes the `NodeBuilder<TContext>` and returns a node |
+| `BehaviourTreeMono`, `GodotBehaviourTree`        | Any owner that ticks the tree                                             |
 
 These behave differently:
 
 - `Cooldown` and `SuccessOnce` keep their state when their parent finishes, and cooldowns run down while their branch is not visited.
-- `Delayer` waits once instead of before every tick of its child, counted from the moment it is entered.
+- `Delay` waits once instead of before every tick of its child, counted from the moment it is entered.
 - `Parallel` does not run finished children again, and `FirstFailure` can succeed.
-- `Repeater` finishes on the tick of its last repeat instead of one tick later.
+- `Repeat` finishes on the tick of its last repeat instead of one tick later.
 - `Blackboard` keeps reference values of different types under the same name apart; in 1.x the last write replaced the other. A stored `null` now counts as a value.
 
 ---

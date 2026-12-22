@@ -1,17 +1,11 @@
-using System.Formats.Tar;
-
 using Godot;
-
-using GroveGames.BehaviourTree;
-using GroveGames.BehaviourTree.Nodes.Composites;
 
 public partial class Main : Node2D
 {
-    [Export] PackedScene testScene;
+    [Export] private PackedScene testScene;
 
-    // Called when the node enters the scene tree for the first time.
     public override void _Ready()
     {
-        testScene.Instantiate();
+        AddChild(testScene.Instantiate());
     }
 }

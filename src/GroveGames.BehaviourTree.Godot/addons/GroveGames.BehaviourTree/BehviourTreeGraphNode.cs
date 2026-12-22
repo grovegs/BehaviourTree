@@ -1,4 +1,4 @@
-﻿using Godot;
+using Godot;
 
 using GroveGames.BehaviourTree.Nodes;
 
@@ -10,16 +10,14 @@ public sealed partial class BehviourTreeGraphNode : GraphNode
     private StyleBoxFlat _styleBoxFlat;
 
     private int _id;
-    private bool _intialized;
-    private int _hashCode;
-    public int Hash => _hashCode;
 
-    public void Initialize(string name, int id, int hashCode)
+    public int Id => _id;
+
+    public void Initialize(string name, int order, int id)
     {
         _id = id;
-        _hashCode = hashCode;
         Draggable = false;
-        Name = $"{name}_{_id}";
+        Name = $"{name}_{order}";
         Title = name;
 
         _styleBoxFlat = new StyleBoxFlat();
@@ -29,8 +27,6 @@ public sealed partial class BehviourTreeGraphNode : GraphNode
 
         AddChild(left);
         AddChild(right);
-
-        _intialized = true;
     }
 
     public void SetStatus(int status)

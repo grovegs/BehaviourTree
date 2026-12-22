@@ -2,58 +2,163 @@
 
 namespace GroveGames.BehaviourTree;
 
-public abstract class BehaviourTree : ITree
+public abstract class BehaviourTree<TContext> : IBehaviourTree
 {
-    private bool _isEnabled;
-    private readonly IRoot _root;
+    private readonly TreeClock _clock;
+    private TContext _context;
+    private BehaviourNode<TContext>? _root;
+    private BehaviourTreeTracer? _tracer;
+    private bool _isRunning;
+    private bool _isBusy;
+    private bool _isStartPending;
+    private bool _isStopPending;
 
-    protected IRoot Root => _root;
+    public virtual string Name => GetType().Name;
+    public TContext Context => _context;
+    public bool IsRunning => _isRunning;
+    public INode Root => GetRoot();
 
-    public BehaviourTree(IRoot root)
+    protected BehaviourTree()
     {
-        _root = root;
-        _isEnabled = false;
+        _clock = new TreeClock();
+        _context = default!;
+        _isRunning = false;
+        _isBusy = false;
+        _isStartPending = false;
+        _isStopPending = false;
     }
 
-    public abstract void SetupTree();
+    protected abstract void Build(NodeBuilder<TContext> root);
 
-    public virtual void Tick(float deltaTime)
+    public void Start()
     {
-        if (!_isEnabled)
+        GetRoot();
+        _isStopPending = true;
+        _isStartPending = true;
+        ApplyPendingChange();
+    }
+
+    public void Tick(float deltaTime)
+    {
+        if (_isBusy)
+        {
+            throw new InvalidOperationException($"{Name} cannot be ticked from inside one of its own nodes.");
+        }
+
+        if (!_isRunning)
         {
             return;
         }
 
-        _root.Evaluate(deltaTime);
+        _isBusy = true;
+
+        try
+        {
+            _clock.Advance(deltaTime);
+            RunRoot(deltaTime);
+        }
+        finally
+        {
+            _isBusy = false;
+
+            if (_isStopPending)
+            {
+                ApplyPendingChange();
+            }
+        }
     }
 
-    public virtual void Reset()
+    public void Stop()
     {
-        _root.Reset();
+        _isStopPending = true;
+        _isStartPending = false;
+        ApplyPendingChange();
     }
 
-    public virtual void Abort()
+    internal void Initialize(TContext context, IServiceProvider? services, BehaviourTreeTracer? tracer)
     {
-        _root.Abort();
+        _context = context;
+        _tracer = tracer;
+        var builder = new NodeBuilder<TContext>(context, services, _clock);
+        Build(builder);
+        _root = builder.GetSingleNode(Name);
     }
 
-    public void Enable()
+    private BehaviourNode<TContext> GetRoot()
     {
-        _isEnabled = true;
-        OnEnable();
+        return _root ?? throw new InvalidOperationException($"{GetType().Name} has no nodes yet. Create trees with {nameof(IBehaviourTreeFactory)}.{nameof(IBehaviourTreeFactory.Create)}.");
     }
 
-    public void Disable()
+    private void ApplyPendingChange()
     {
-        _isEnabled = false;
-        OnDisable();
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+
+        try
+        {
+            while (_isStopPending || _isStartPending)
+            {
+                if (_isStopPending)
+                {
+                    _isStopPending = false;
+                    Halt();
+                    continue;
+                }
+
+                _isStartPending = false;
+                Begin();
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+
+            if (_isStopPending || _isStartPending)
+            {
+                ApplyPendingChange();
+            }
+        }
     }
 
-    protected virtual void OnEnable()
+    private void RunRoot(float deltaTime)
     {
+        var isCompleted = false;
+
+        try
+        {
+            _root!.Run(_context, deltaTime);
+            isCompleted = true;
+        }
+        finally
+        {
+            if (!isCompleted)
+            {
+                _root!.Interrupt(_context);
+            }
+        }
     }
 
-    protected virtual void OnDisable()
+    private void Begin()
     {
+        _clock.Restart();
+        _root!.ResetBranch();
+        _isRunning = true;
+        _tracer?.Add(this);
+    }
+
+    private void Halt()
+    {
+        if (!_isRunning)
+        {
+            return;
+        }
+
+        _isRunning = false;
+        _tracer?.Remove(this);
+        _root!.Interrupt(_context);
     }
 }

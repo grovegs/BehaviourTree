@@ -4,8 +4,8 @@ namespace DotnetBenchmark;
 
 public class Program
 {
-    public static void Main()
+    public static void Main(string[] args)
     {
-        _ = BenchmarkRunner.Run<Benchmark>();
+        _ = BenchmarkRunner.Run<Benchmark>(args: args);
     }
 }

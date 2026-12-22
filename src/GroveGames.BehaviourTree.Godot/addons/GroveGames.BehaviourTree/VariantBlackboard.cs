@@ -1,35 +1,46 @@
-﻿using Godot;
+using System.Collections.Generic;
+
+using Godot;
 
 using GroveGames.BehaviourTree.Collections;
 
 namespace GroveGames.BehaviourTree;
 
-public class VariantBlackboard : IBlackboard
+#pragma warning disable GD0302
+public sealed class VariantBlackboard : IBlackboard
 {
-    private readonly Dictionary<string, Variant> _database;
+    private readonly Dictionary<string, Variant> _values;
 
     public VariantBlackboard()
     {
-        _database = [];
+        _values = [];
+    }
+
+    public void SetValue<T>(BlackboardKey<T> key, T value)
+    {
+        _values[key.Name] = Variant.From(value);
+    }
+
+    public bool TryGetValue<T>(BlackboardKey<T> key, out T value)
+    {
+        if (_values.TryGetValue(key.Name, out var variant))
+        {
+            value = variant.As<T>();
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    public void DeleteValue<T>(BlackboardKey<T> key)
+    {
+        _values.Remove(key.Name);
     }
 
     public void Clear()
     {
-        _database.Clear();
-    }
-
-    public void DeleteValue(string key)
-    {
-        _database.Remove(key);
-    }
-
-    public T? GetValue<T>(string key)
-    {
-        return _database.TryGetValue(key, out var value) ? value.As<T>() : default(T);
-    }
-
-    public void SetValue<T>(string key, T obj) where T : notnull
-    {
-        _database[key] = Variant.From(obj);
+        _values.Clear();
     }
 }
+#pragma warning restore GD0302

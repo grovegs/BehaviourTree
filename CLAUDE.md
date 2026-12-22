@@ -43,7 +43,7 @@ dotnet pack -c Release
 - Use xUnit v3
 - No mocking frameworks (no Moq)
 - Create private test doubles as nested classes within test files
-- Name test doubles with "Test" prefix (e.g., TestLogProcessor)
+- Name test doubles with "Fake" prefix (e.g., FakeServiceProvider); types the test works on use "Test" (e.g., TestNode)
 - Make test doubles private sealed nested classes
 - Test file names mirror source file names with "Tests" suffix
 - Each test file must be self-contained
@@ -53,6 +53,9 @@ dotnet pack -c Release
 ## Architecture
 
 - Core library targets: `net10.0` (AOT enabled) and `netstandard2.1`
+- `BehaviourNode<TContext>` owns the node lifecycle and records the state; nodes never set it themselves
+- `GroveGames.BehaviourTree.Generator` writes the builder methods for `[BehaviourNode]` classes and ships inside the core NuGet package
+- Unity integrations live in `Integrations/`, each with its own asmdef that compiles only when the other package is installed
 - Polyfills in `Polyfills/` folder for netstandard2.1 compatibility
 - Unity package extends core via `netstandard2.1` dependency
 - Godot addon extends core via `net10.0` dependency

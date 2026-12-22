@@ -85,3 +85,5 @@ mono_crash.*.json
 *.nupkg
 /.vs/
 /sandbox/GodotApplication/.vs/
+
+BenchmarkDotNet.Artifacts/

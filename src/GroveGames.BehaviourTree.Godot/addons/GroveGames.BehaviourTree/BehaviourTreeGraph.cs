@@ -19,8 +19,6 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     private Godot.Collections.Dictionary<int, Godot.Collections.Array<int>> _nodeHierarchy;
     private Godot.Collections.Dictionary<int, string> _names;
 
-    private GodotBehaviourTree _tree;
-
     private int _currentId;
 
     public BehaviourTreeGraph()
@@ -36,8 +34,8 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
         FocusMode = FocusModeEnum.None;
 
         ClearGraph();
-        CalculateNodePositions(_nodeHierarchy.First().Key, 0f, 0f);
-        DrawNode(_nodeHierarchy.First().Key);
+        CalculateNodePositions(_nodeHierarchy.Keys.Min(), 0f, 0f);
+        DrawNode(_nodeHierarchy.Keys.Min());
     }
 
     public void SetNames(Godot.Collections.Dictionary<int, string> names)
@@ -49,7 +47,7 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
     {
         foreach (var node in _nodes)
         {
-            node.SetStatus(status[node.Hash]);
+            node.SetStatus(status[node.Id]);
         }
     }
 
@@ -70,25 +68,26 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
         }
 
         _nodes.Clear();
+        _nodePositions.Clear();
     }
 
-    private void CalculateNodePositions(int nodeHashCode, float x, float y)
+    private void CalculateNodePositions(int nodeId, float x, float y)
     {
-        if (_nodePositions.ContainsKey(nodeHashCode))
+        if (_nodePositions.ContainsKey(nodeId))
             return;
 
-        _nodePositions[nodeHashCode] = new Vector2(x, y);
+        _nodePositions[nodeId] = new Vector2(x, y);
 
-        var children = GetChildren(nodeHashCode);
+        var children = GetChildren(nodeId);
 
         if (children.Count == 0)
             return;
 
         List<float> subtreeHeights = [];
         var totalSubtreeHeight = 0f;
-        foreach (int childHashCode in children)
+        foreach (int childId in children)
         {
-            float subtreeHeight = (GetSubtreeHeight(childHashCode) - 1) * VerticalSpacing;
+            float subtreeHeight = (GetSubtreeHeight(childId) - 1) * VerticalSpacing;
             subtreeHeights.Add(subtreeHeight);
             totalSubtreeHeight += subtreeHeight;
         }
@@ -106,59 +105,54 @@ public sealed partial class BehaviourTreeGraph : GraphEdit
         }
 
         var centerY = (_nodePositions[children[0]].Y + _nodePositions[children[^1]].Y) / 2;
-        _nodePositions[nodeHashCode] = new Vector2(x, centerY);
+        _nodePositions[nodeId] = new Vector2(x, centerY);
     }
 
-    private Godot.Collections.Array<int> GetChildren(int parentHashCode)
+    private Godot.Collections.Array<int> GetChildren(int parentId)
     {
-        return _nodeHierarchy.ContainsKey(parentHashCode) ? _nodeHierarchy[parentHashCode] : [];
+        return _nodeHierarchy.ContainsKey(parentId) ? _nodeHierarchy[parentId] : [];
     }
 
-    private int GetSubtreeHeight(int nodeHashCode)
+    private int GetSubtreeHeight(int nodeId)
     {
-        if (!_nodeHierarchy.ContainsKey(nodeHashCode))
+        if (!_nodeHierarchy.ContainsKey(nodeId))
             return 1;
 
-        var children = GetChildren(nodeHashCode);
+        var children = GetChildren(nodeId);
 
         if (children.Count == 0)
             return 1;
 
         var maxHeight = 0;
-        foreach (int childHashCode in children)
+        foreach (int childId in children)
         {
-            maxHeight = Math.Max(maxHeight, GetSubtreeHeight(childHashCode));
+            maxHeight = Math.Max(maxHeight, GetSubtreeHeight(childId));
         }
 
         return 1 + maxHeight;
     }
 
-    private void DrawNode(int hashCode)
+    private StringName DrawNode(int id)
     {
-        if (!_nodePositions.ContainsKey(hashCode))
-            return;
-
-        var position = _nodePositions[hashCode];
+        var position = _nodePositions[id];
         var graphNode = new BehviourTreeGraphNode
         {
             PositionOffset = position,
         };
         _nodes.Add(graphNode);
-        graphNode.Initialize(_names[hashCode], _currentId, hashCode);
+        graphNode.Initialize(_names[id], _currentId, id);
         _currentId++;
 
-        var children = GetChildren(hashCode);
+        var children = GetChildren(id);
 
         graphNode.SetSlot(1, true, -1, Colors.White, children.Count > 0, -1, Colors.White);
         AddChild(graphNode);
 
         foreach (var child in children)
         {
-            if (_nodePositions.ContainsKey(child))
-            {
-                ConnectNode(graphNode.Name, 0, $"{_names[child]}_{_currentId}", 0);
-                DrawNode(child);
-            }
+            ConnectNode(graphNode.Name, 0, DrawNode(child), 0);
         }
+
+        return graphNode.Name;
     }
 }

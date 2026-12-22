@@ -8,6 +8,7 @@ public sealed partial class BehaviourTreeWindow : EditorDebuggerPlugin
 {
     private BehaviourTreeGraph _behaviourTreeGraph = new();
     private Label _currentTreeLabel = new();
+    private ulong _currentTreeId;
 
     public override bool _HasCapture(string capture)
     {
@@ -24,6 +25,7 @@ public sealed partial class BehaviourTreeWindow : EditorDebuggerPlugin
         if (message == "BehaviourTree:Tree")
         {
             var treeName = data[0].As<string>();
+            _currentTreeId = data[1].AsUInt64();
             _currentTreeLabel.Text = $"Current Tree: {treeName}";
             return true;
         }
@@ -44,8 +46,11 @@ public sealed partial class BehaviourTreeWindow : EditorDebuggerPlugin
 
         if (message == "BehaviourTree:Status")
         {
-            var status = data[0].AsGodotDictionary<int, int>();
-            _behaviourTreeGraph.UpdateStatus(status);
+            if (data[1].AsUInt64() == _currentTreeId)
+            {
+                _behaviourTreeGraph.UpdateStatus(data[0].AsGodotDictionary<int, int>());
+            }
+
             return true;
         }
 

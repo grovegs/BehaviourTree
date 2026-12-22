@@ -3,18 +3,21 @@
 public readonly struct BlackboardKey<T> : IEquatable<BlackboardKey<T>>
 {
     private readonly string _name;
+    private readonly int _slot;
 
     public string Name => _name;
+    internal int Slot => _slot;
 
     public BlackboardKey(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         _name = name;
+        _slot = BlackboardSlot.GetOrAdd(typeof(T), name);
     }
 
     public bool Equals(BlackboardKey<T> other)
     {
-        return _name == other._name;
+        return _slot == other._slot;
     }
 
     public override bool Equals(object? obj)
@@ -24,7 +27,7 @@ public readonly struct BlackboardKey<T> : IEquatable<BlackboardKey<T>>
 
     public override int GetHashCode()
     {
-        return _name.GetHashCode();
+        return _slot;
     }
 
     public override string ToString()

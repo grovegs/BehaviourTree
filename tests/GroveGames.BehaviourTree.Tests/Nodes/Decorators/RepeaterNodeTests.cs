@@ -33,6 +33,19 @@ public sealed class RepeaterNodeTests
     }
 
     [Fact]
+    public void Start_FixedCountWasInterrupted_CountsFromZeroAgain()
+    {
+        var child = new TestNode(NodeState.Success);
+        var tree = Start(root => root.Repeater(RepeatMode.FixedCount, repeater => repeater.Add(child), 2));
+        Tick(tree);
+
+        tree.Start();
+        var state = Tick(tree);
+
+        Assert.Equal(NodeState.Running, state);
+    }
+
+    [Fact]
     public void Tick_UntilSuccess_RepeatsFailures()
     {
         var child = new TestNode(NodeState.Failure, NodeState.Success);

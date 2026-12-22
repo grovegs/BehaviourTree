@@ -2,11 +2,11 @@
 
 public abstract class Decorator<TContext> : BehaviourNode<TContext>
 {
-    protected NodeState ChildState => GetChildNode(0).State;
+    protected NodeState ChildState => GetStateOfChild(0);
 
     protected NodeState TickChild(TContext context, float deltaTime)
     {
-        return GetChildNode(0).Run(context, deltaTime);
+        return RunOnlyChild(0, context, deltaTime);
     }
 
     protected void AbortChild(TContext context)
@@ -16,15 +16,13 @@ public abstract class Decorator<TContext> : BehaviourNode<TContext>
 
     protected void ResetChild(TContext context)
     {
-        var child = GetChildNode(0);
-
         try
         {
-            child.Interrupt(context);
+            GetChildNode(0).Interrupt(context);
         }
         finally
         {
-            child.ResetBranch();
+            GetChildNode(0).ResetBranch();
         }
     }
 }

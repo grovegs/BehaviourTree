@@ -8,6 +8,7 @@ description: Rules for AI behaviour trees in game code with GroveGames.Behaviour
 Rules for game code that uses this package. They hold in every game. The API is in the package's `README.md`.
 
 - Describe a tree in `Build` with the fluent builder. Write conditions and build functions as `static` lambdas that use the context they receive.
+- Use `Selector` when a started branch should finish, and `PrioritySelector` when a more important branch should interrupt it. A branch interrupts only through conditions, so start it with `Conditional` or `Condition`.
 - One node does one thing. Inherit from `BehaviourNode<TContext>`, mark it `[BehaviourNode]` and end its class name in `Node`.
 - Take services through the node's constructor. Mark values that the tree provides `[NodeParameter]`.
 - Start work in `Enter` and undo it in `Exit`, which always runs. Use `Abort` only for what an interruption needs, such as cancelling an attack.

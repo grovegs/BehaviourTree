@@ -252,7 +252,7 @@ public sealed class BehaviourTreeTests
     {
         protected override void Build(NodeBuilder<TestAgent> root)
         {
-            root.Selector(static selector => selector
+            root.PrioritySelector(static selector => selector
                 .Cooldown(0.5f, static cooldown => cooldown.Sequence(static sequence => sequence
                     .Condition(static agent => agent.TickCount % 2 == 0)
                     .Repeater(RepeatMode.FixedCount, static repeater => repeater.Condition(static _ => true), 2)))

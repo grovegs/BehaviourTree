@@ -151,7 +151,7 @@ public class BlackboardTests
     }
 
     [Fact]
-    public void SetValue_SameNameDifferentReferenceType_OverwritesValue()
+    public void SetValue_SameNameDifferentReferenceType_KeepsBothValues()
     {
         // Arrange
         IBlackboard blackboard = new Blackboard();
@@ -163,7 +163,8 @@ public class BlackboardTests
         blackboard.SetValue(arrayKey, [1, 2, 3]);
 
         // Assert
-        Assert.False(blackboard.TryGetValue(stringKey, out _));
+        Assert.True(blackboard.TryGetValue(stringKey, out var text));
+        Assert.Equal("Hello", text);
         Assert.True(blackboard.TryGetValue(arrayKey, out var array));
         Assert.Equal([1, 2, 3], array);
     }
@@ -183,6 +184,93 @@ public class BlackboardTests
         // Assert
         Assert.True(blackboard.TryGetValue(stringKey, out var value));
         Assert.Equal("Hello", value);
+    }
+
+    [Fact]
+    public void TryGetValue_KeyCreatedAgainWithTheSameName_ReturnsTheValue()
+    {
+        // Arrange
+        IBlackboard blackboard = new Blackboard();
+        blackboard.SetValue(new BlackboardKey<int>("sharedKey"), 42);
+
+        // Act
+        var found = blackboard.TryGetValue(new BlackboardKey<int>("sharedKey"), out var value);
+
+        // Assert
+        Assert.True(found);
+        Assert.Equal(42, value);
+        Assert.Equal(new BlackboardKey<int>("sharedKey"), new BlackboardKey<int>("sharedKey"));
+    }
+
+    [Fact]
+    public void TryGetValue_NullWasStored_ReturnsTrue()
+    {
+        // Arrange
+        IBlackboard blackboard = new Blackboard();
+        var key = new BlackboardKey<string?>("nullKey");
+        blackboard.SetValue(key, null);
+
+        // Act
+        var found = blackboard.TryGetValue(key, out var value);
+
+        // Assert
+        Assert.True(found);
+        Assert.Null(value);
+    }
+
+    [Fact]
+    public void SetValue_TwoBlackboards_KeepTheirOwnValues()
+    {
+        // Arrange
+        var key = new BlackboardKey<int>("testKey");
+        IBlackboard first = new Blackboard();
+        IBlackboard second = new Blackboard();
+
+        // Act
+        first.SetValue(key, 1);
+
+        // Assert
+        Assert.True(first.TryGetValue(key, out _));
+        Assert.False(second.TryGetValue(key, out _));
+    }
+
+    [Fact]
+    public void SetValue_DefaultKey_ThrowsArgumentException()
+    {
+        // Arrange
+        IBlackboard blackboard = new Blackboard();
+
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => blackboard.SetValue(default(BlackboardKey<int>), 1));
+        Assert.False(blackboard.TryGetValue(default(BlackboardKey<int>), out _));
+    }
+
+    [Fact]
+    public void SetValue_KeyWasUsedBefore_AllocatesNothing()
+    {
+        // Arrange
+        var blackboard = new Blackboard();
+        var numberKey = new BlackboardKey<int>("testKey");
+        var textKey = new BlackboardKey<string>("testKey");
+        UseValues(blackboard, numberKey, textKey);
+
+        // Act
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        UseValues(blackboard, numberKey, textKey);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        Assert.Equal(0, allocated);
+    }
+
+    private static void UseValues(Blackboard blackboard, BlackboardKey<int> numberKey, BlackboardKey<string> textKey)
+    {
+        blackboard.SetValue(numberKey, 1);
+        blackboard.SetValue(textKey, "text");
+        blackboard.TryGetValue(numberKey, out _);
+        blackboard.TryGetValue(textKey, out _);
+        blackboard.DeleteValue(numberKey);
+        blackboard.Clear();
     }
 
     [Fact]

@@ -57,7 +57,7 @@ dotnet add package GroveGames.BehaviourTree
 Install `GroveGames.BehaviourTree` with [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity); it holds the core library and the source generator. Then add the package via **Package Manager → Add package from git URL**:
 
 ```text
-https://github.com/grovegs/BehaviourTree.git?path=src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree
+https://github.com/grovegs/BehaviourTree.git?path=src/unity/com.grovegames.behaviourtree
 ```
 
 Alternatively, download the `.tgz` from the [latest release](https://github.com/grovegs/BehaviourTree/releases/latest) and add it as a local tarball package.
@@ -201,6 +201,7 @@ tree.Stop();
 | Method                     | Behaviour                                                                                       |
 | -------------------------- | ----------------------------------------------------------------------------------------------- |
 | `Selector`                 | Runs children in order until one succeeds; resumes the running child                            |
+| `PrioritySelector`         | Like `Selector`, but a higher child takes over as soon as its conditions hold                   |
 | `Sequence`                 | Runs children in order until one fails; resumes the running child                               |
 | `Parallel(policy)`         | Runs all children each tick; a child that finished is not run again until the node starts again |
 | `Condition(condition)`     | A leaf: `Success` when the condition is true, otherwise `Failure`                               |
@@ -215,6 +216,25 @@ tree.Stop();
 | `SuccessOnce`              | Fails after its child has succeeded once                                                        |
 
 `Parallel` policies: `AnySuccess` succeeds with the first success, `FirstFailure` fails with the first failure and succeeds when every child does, `AllSuccess` waits for every child. Children still running when it resolves are aborted.
+
+### Priority Selector
+
+A `Selector` stays with its running child until that child finishes. A `PrioritySelector` also checks the children above it on every tick, and switches when one of them is ready:
+
+```csharp
+root.PrioritySelector(static decide => decide
+    .Conditional(static enemy => enemy.IsAttacked, static defend => defend.Defend())
+    .Wander());
+```
+
+The running child is aborted and exited before the higher one is entered. The check only looks at conditions and never enters a node:
+
+- `Condition` and `Conditional` are ready when their condition is true.
+- `Sequence` is ready when all of its leading conditions are true.
+- `Selector` and `PrioritySelector` are ready when one of their children is.
+- `Cooldown` and `SuccessOnce` are not ready while they block their child.
+
+Other nodes, custom ones included, do not interrupt on their own. Put them under a `Conditional`.
 
 ## Custom Decorators and Composites
 
@@ -267,6 +287,8 @@ Shared state normally lives in the context. When the data is not known up front,
 
 Access is type-safe through `BlackboardKey<T>`: a key carries its value type, so reads and writes are checked at compile time, and value types are stored without boxing.
 
+A name and a value type together identify a key, so two keys with the same name and different types hold separate values. Each key has its own slot, so reading and writing is an array lookup without hashing. Only the first write of a key to a blackboard allocates.
+
 Define your keys once as static fields:
 
 ```csharp
@@ -296,6 +318,10 @@ if (blackboard.TryGetValue(BlackboardKeys.Target, out var target))
 blackboard.DeleteValue(BlackboardKeys.Target);
 blackboard.Clear();
 ```
+
+A stored `null` counts as a value: `TryGetValue` returns `true` until the key is deleted.
+
+Creating a key looks its name up in a table that lives as long as the application, so do not create keys from names made at runtime.
 
 ## Unity Integration
 
@@ -366,6 +392,8 @@ The panel shows one tree at a time: the last one set. To see another, turn **Is 
 
 ![Godot Visual Debugger](docs/ExampleGodotTree.png)
 
+`VariantBlackboard` is an `IBlackboard` that stores Godot `Variant` values. It identifies a key by its name alone.
+
 ## Migrating from 1.x
 
 | 1.x                                              | 2.0                                                     |
@@ -384,6 +412,9 @@ These behave differently:
 - `Delayer` waits once instead of before every tick of its child, counted from the moment it is entered.
 - `Parallel` does not run finished children again, and `FirstFailure` can succeed.
 - `Repeater` finishes on the tick of its last repeat instead of one tick later.
+- `Blackboard` keeps reference values of different types under the same name apart; in 1.x the last write replaced the other. A stored `null` now counts as a value.
+
+The Unity package moved to `src/unity/com.grovegames.behaviourtree`. If you install it from a Git URL, change the path.
 
 ## Contributing
 

@@ -5,6 +5,7 @@ internal sealed class RepeaterNode<TContext> : Decorator<TContext>
     private readonly RepeatMode _mode;
     private readonly int _maxCount;
     private int _count;
+    private int _countedRun;
 
     public RepeaterNode(RepeatMode mode, int maxCount)
     {
@@ -15,11 +16,6 @@ internal sealed class RepeaterNode<TContext> : Decorator<TContext>
 
         _mode = mode;
         _maxCount = maxCount;
-    }
-
-    protected override void Enter(TContext context)
-    {
-        _count = 0;
     }
 
     protected override NodeState Tick(TContext context, float deltaTime)
@@ -33,10 +29,21 @@ internal sealed class RepeaterNode<TContext> : Decorator<TContext>
 
         return _mode switch
         {
-            RepeatMode.FixedCount => ++_count < _maxCount ? NodeState.Running : NodeState.Success,
+            RepeatMode.FixedCount => CountRepeat() < _maxCount ? NodeState.Running : NodeState.Success,
             RepeatMode.UntilSuccess when state == NodeState.Success => NodeState.Success,
             RepeatMode.UntilFailure when state == NodeState.Failure => NodeState.Failure,
             _ => NodeState.Running,
         };
+    }
+
+    private int CountRepeat()
+    {
+        if (_countedRun != RunNumber)
+        {
+            _countedRun = RunNumber;
+            _count = 0;
+        }
+
+        return ++_count;
     }
 }

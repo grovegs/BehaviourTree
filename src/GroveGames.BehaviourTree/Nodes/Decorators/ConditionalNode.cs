@@ -9,6 +9,11 @@ internal sealed class ConditionalNode<TContext> : Decorator<TContext>
         _condition = condition;
     }
 
+    internal override StartCheck CheckStart(TContext context)
+    {
+        return _condition(context) && GetChildNode(0).CheckStart(context) != StartCheck.Blocked ? StartCheck.Ready : StartCheck.Blocked;
+    }
+
     protected override NodeState Tick(TContext context, float deltaTime)
     {
         return _condition(context) ? TickChild(context, deltaTime) : NodeState.Failure;

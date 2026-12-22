@@ -7,6 +7,7 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
     private readonly TreeClock _clock;
     private TContext _context;
     private BehaviourNode<TContext>? _root;
+    private BehaviourNode<TContext>? _resumedNode;
     private BehaviourTreeTracer? _tracer;
     private bool _isRunning;
     private bool _isBusy;
@@ -33,7 +34,7 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
     public void Start()
     {
         GetRoot();
-        _isStopPending = true;
+        _isStopPending = _isRunning;
         _isStartPending = true;
         ApplyPendingChange();
     }
@@ -56,15 +57,19 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
         {
             _clock.Advance(deltaTime);
             RunRoot(deltaTime);
+            _isBusy = false;
         }
         finally
         {
-            _isBusy = false;
-
-            if (_isStopPending)
+            if (_isBusy)
             {
-                ApplyPendingChange();
+                InterruptFailedRun();
             }
+        }
+
+        if (_isStopPending)
+        {
+            ApplyPendingChange();
         }
     }
 
@@ -126,18 +131,38 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
 
     private void RunRoot(float deltaTime)
     {
-        var isCompleted = false;
+        if (_root!.IsRunning)
+        {
+            _resumedNode ??= _root.GetResumedNode();
+            var state = _resumedNode.TickResumed(_context, deltaTime);
+
+            if (state != NodeState.Running)
+            {
+                _resumedNode = null;
+                _root.CompleteResumed(state, _context, deltaTime);
+            }
+
+            return;
+        }
+
+        _root.Run(_context, deltaTime);
+    }
+
+    private void InterruptFailedRun()
+    {
+        _resumedNode = null;
 
         try
         {
-            _root!.Run(_context, deltaTime);
-            isCompleted = true;
+            _root!.Interrupt(_context);
         }
         finally
         {
-            if (!isCompleted)
+            _isBusy = false;
+
+            if (_isStopPending)
             {
-                _root!.Interrupt(_context);
+                ApplyPendingChange();
             }
         }
     }
@@ -158,6 +183,7 @@ public abstract class BehaviourTree<TContext> : IBehaviourTree
         }
 
         _isRunning = false;
+        _resumedNode = null;
         _tracer?.Remove(this);
         _root!.Interrupt(_context);
     }

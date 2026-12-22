@@ -1,5 +1,6 @@
 ﻿using GroveGames.BehaviourTree.Nodes;
 using GroveGames.BehaviourTree.Nodes.Composites;
+using GroveGames.BehaviourTree.Nodes.Decorators;
 
 namespace GroveGames.BehaviourTree.Tests.Nodes;
 
@@ -171,6 +172,108 @@ public sealed class BehaviourNodeTests
         Assert.Equal("Time", tree.Root.Name);
     }
 
+    [Fact]
+    public void State_ParentStartedAgain_IsNoneForNodesNotReachedYet()
+    {
+        var agent = new TestAgent(static root => root.Add(new TestComposite("parent"), static parent => parent.Sequence(static sequence => sequence
+            .Add(new TestNode("first", 1))
+            .Add(new TestNode("second", 2)))));
+        var tree = Start(agent);
+        tree.Tick(1f);
+        tree.Tick(1f);
+        var sequence = tree.Root.GetChild(0);
+        var secondState = sequence.GetChild(1).State;
+
+        tree.Start();
+
+        Assert.Equal(NodeState.Success, secondState);
+        Assert.Equal(NodeState.None, sequence.State);
+        Assert.Equal(NodeState.None, sequence.GetChild(0).State);
+        Assert.Equal(NodeState.None, sequence.GetChild(1).State);
+    }
+
+    [Fact]
+    public void State_GrandparentStartsAgain_IsNoneForGrandchildrenOfTheOldRun()
+    {
+        var agent = new TestAgent(static root => root.Sequence(static sequence => sequence
+            .Add(new TestNode("first", 2))
+            .Inverter(static inverter => inverter.Add(new TestNode("inverted", 1)))));
+        var tree = Start(agent);
+        tree.Tick(1f);
+        tree.Tick(1f);
+        var inverted = tree.Root.GetChild(1).GetChild(0);
+        var finishedState = inverted.State;
+
+        tree.Tick(1f);
+
+        Assert.Equal(NodeState.Success, finishedState);
+        Assert.Equal(NodeState.None, inverted.State);
+    }
+
+    [Fact]
+    public void Tick_NestedRunningNodeFinishes_ContinuesInEveryAncestor()
+    {
+        var agent = new TestAgent(static root => root.Sequence(static outer => outer
+            .Selector(static selector => selector
+                .Sequence(static inner => inner
+                    .Add(new TestNode("first", 3))
+                    .Add(new TestNode("second", 2))))
+            .Add(new TestNode("third", 1))));
+        var tree = Start(agent);
+
+        for (var i = 0; i < 4; i++)
+        {
+            tree.Tick(1f);
+        }
+
+        Assert.Equal(["first.Enter", "first.Tick", "first.Tick", "first.Tick", "first.Exit", "second.Enter", "second.Tick", "second.Tick", "second.Exit", "third.Enter", "third.Tick", "third.Exit"], agent.Events);
+        Assert.Equal(NodeState.Success, tree.Root.State);
+    }
+
+    [Fact]
+    public void Tick_NestedRunningNodeThrows_AbortsEveryAncestorAndBeginsAgain()
+    {
+        var agent = new TestAgent(static root => root.Sequence(static outer => outer.Selector(static selector => selector
+            .Add(new ThrowingOnTickNode(3)))));
+        var tree = Start(agent);
+        tree.Tick(1f);
+        tree.Tick(1f);
+
+        var exception = Record.Exception(() => tree.Tick(1f));
+        var states = new[] { tree.Root.State, tree.Root.GetChild(0).State, tree.Root.GetChild(0).GetChild(0).State };
+        tree.Tick(1f);
+
+        Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal([NodeState.None, NodeState.None, NodeState.None], states);
+        Assert.Equal(["Enter", "Exit", "Enter"], agent.Events);
+        Assert.Equal(NodeState.Running, tree.Root.State);
+    }
+
+    [Fact]
+    public void Tick_ParentCatchesItsChildsException_StillExitsTheChild()
+    {
+        var agent = new TestAgent(static root => root.Add(new CatchingDecorator(), static decorator => decorator.Selector(static selector => selector
+            .Add(new ThrowingNodeWithExit()))));
+        var tree = Start(agent);
+
+        tree.Tick(1f);
+
+        Assert.Equal(["caught", "Exit"], agent.Events);
+        Assert.Equal(NodeState.Failure, tree.Root.State);
+    }
+
+    [Fact]
+    public void Tick_HooksComeFromABaseClass_RunsThem()
+    {
+        var agent = new TestAgent(static root => root.Add(new InheritingNode()));
+        var tree = Start(agent);
+
+        tree.Tick(1f);
+        tree.Stop();
+
+        Assert.Equal(["Enter", "Abort", "Exit"], agent.Events);
+    }
+
     private static TestTree Start(TestAgent agent)
     {
         var tree = new BehaviourTreeFactory().Create<TestTree, TestAgent>(agent);
@@ -334,6 +437,87 @@ public sealed class BehaviourNodeTests
         protected override void Exit(TestAgent context)
         {
             context.Events.Add("throwing.Exit");
+        }
+    }
+
+    private sealed class ThrowingOnTickNode : BehaviourNode<TestAgent>
+    {
+        private readonly int _throwingTick;
+        private int _tickCount;
+
+        public ThrowingOnTickNode(int throwingTick)
+        {
+            _throwingTick = throwingTick;
+        }
+
+        protected override void Enter(TestAgent context)
+        {
+            context.Events.Add("Enter");
+        }
+
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            return ++_tickCount == _throwingTick ? throw new InvalidOperationException("Tick") : NodeState.Running;
+        }
+
+        protected override void Exit(TestAgent context)
+        {
+            context.Events.Add("Exit");
+        }
+    }
+
+    private sealed class ThrowingNodeWithExit : BehaviourNode<TestAgent>
+    {
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            throw new InvalidOperationException("Tick");
+        }
+
+        protected override void Exit(TestAgent context)
+        {
+            context.Events.Add("Exit");
+        }
+    }
+
+    private sealed class CatchingDecorator : Decorator<TestAgent>
+    {
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            try
+            {
+                return TickChild(context, deltaTime);
+            }
+            catch (InvalidOperationException)
+            {
+                context.Events.Add("caught");
+                return NodeState.Failure;
+            }
+        }
+    }
+
+    private abstract class HookedNode : BehaviourNode<TestAgent>
+    {
+        protected override void Enter(TestAgent context)
+        {
+            context.Events.Add("Enter");
+        }
+
+        protected override void Abort(TestAgent context)
+        {
+            context.Events.Add("Abort");
+        }
+
+        protected override void Exit(TestAgent context)
+        {
+            context.Events.Add("Exit");
+        }
+    }
+
+    private sealed class InheritingNode : HookedNode
+    {
+        protected override NodeState Tick(TestAgent context, float deltaTime)
+        {
+            return NodeState.Running;
         }
     }
 

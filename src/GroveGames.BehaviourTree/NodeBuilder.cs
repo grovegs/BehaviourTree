@@ -73,6 +73,16 @@ public sealed class NodeBuilder<TContext>
         return Add(new SelectorNode<TContext>(), build, name);
     }
 
+    public NodeBuilder<TContext> PrioritySelector(Action<NodeBuilder<TContext>> build)
+    {
+        return Add(new PrioritySelectorNode<TContext>(), build);
+    }
+
+    public NodeBuilder<TContext> PrioritySelector(string name, Action<NodeBuilder<TContext>> build)
+    {
+        return Add(new PrioritySelectorNode<TContext>(), build, name);
+    }
+
     public NodeBuilder<TContext> Sequence(Action<NodeBuilder<TContext>> build)
     {
         return Add(new SequenceNode<TContext>(), build);

@@ -10,6 +10,11 @@ internal sealed class CooldownNode<TContext> : Decorator<TContext>
         _duration = duration;
     }
 
+    internal override StartCheck CheckStart(TContext context)
+    {
+        return Time < _readyTime ? StartCheck.Blocked : GetChildNode(0).CheckStart(context);
+    }
+
     protected override NodeState Tick(TContext context, float deltaTime)
     {
         if (ChildState != NodeState.Running && Time < _readyTime)

@@ -2,63 +2,70 @@
 
 public sealed class Blackboard : IBlackboard
 {
-    private interface IStore
+    private abstract class Entry
     {
-        public void Clear();
+        public abstract void Clear();
     }
 
-    private sealed class Store<T> : IStore
+    private sealed class Entry<T> : Entry
     {
-        public readonly Dictionary<string, T> Values;
+        private T _value;
+        private bool _hasValue;
 
-        public Store()
+        public Entry()
         {
-            Values = [];
+            _value = default!;
+            _hasValue = false;
         }
 
-        public void Clear()
+        public void SetValue(T value)
         {
-            Values.Clear();
+            _value = value;
+            _hasValue = true;
+        }
+
+        public bool TryGetValue(out T value)
+        {
+            value = _value;
+            return _hasValue;
+        }
+
+        public override void Clear()
+        {
+            _value = default!;
+            _hasValue = false;
         }
     }
 
-    private readonly Dictionary<Type, IStore> _valueStores;
-    private readonly Dictionary<string, object> _references;
+    private Entry?[] _entries;
 
     public Blackboard()
     {
-        _valueStores = [];
-        _references = [];
+        _entries = [];
     }
 
     public void SetValue<T>(BlackboardKey<T> key, T value)
     {
-        if (typeof(T).IsValueType)
+        var slot = key.Slot;
+        var entries = _entries;
+
+        if (slot < entries.Length && entries[slot] is Entry<T> entry)
         {
-            GetOrCreateStore<T>().Values[key.Name] = value;
+            entry.SetValue(value);
             return;
         }
 
-        _references[key.Name] = value!;
+        AddEntry(key, value);
     }
 
     public bool TryGetValue<T>(BlackboardKey<T> key, out T value)
     {
-        if (typeof(T).IsValueType)
-        {
-            if (_valueStores.TryGetValue(typeof(T), out var store))
-            {
-                return ((Store<T>)store).Values.TryGetValue(key.Name, out value!);
-            }
+        var slot = key.Slot;
+        var entries = _entries;
 
-            value = default!;
-            return false;
-        }
-
-        if (_references.TryGetValue(key.Name, out var reference) && reference is T typed)
+        if (slot < entries.Length && entries[slot] is Entry<T> entry)
         {
-            value = typed;
-            return true;
+            return entry.TryGetValue(out value);
         }
 
         value = default!;
@@ -67,41 +74,36 @@ public sealed class Blackboard : IBlackboard
 
     public void DeleteValue<T>(BlackboardKey<T> key)
     {
-        if (typeof(T).IsValueType)
-        {
-            if (_valueStores.TryGetValue(typeof(T), out var store))
-            {
-                ((Store<T>)store).Values.Remove(key.Name);
-            }
+        var slot = key.Slot;
 
-            return;
-        }
-
-        if (_references.TryGetValue(key.Name, out var reference) && reference is T)
+        if (slot < _entries.Length)
         {
-            _references.Remove(key.Name);
+            _entries[slot]?.Clear();
         }
     }
 
     public void Clear()
     {
-        foreach (var store in _valueStores.Values)
+        foreach (var entry in _entries)
         {
-            store.Clear();
+            entry?.Clear();
         }
-
-        _references.Clear();
     }
 
-    private Store<T> GetOrCreateStore<T>()
+    private void AddEntry<T>(BlackboardKey<T> key, T value)
     {
-        if (_valueStores.TryGetValue(typeof(T), out var store))
+        if (key.Slot == 0)
         {
-            return (Store<T>)store;
+            throw new ArgumentException($"The key has no name. Create it with new {nameof(BlackboardKey<T>)}(name).", nameof(key));
         }
 
-        var created = new Store<T>();
-        _valueStores.Add(typeof(T), created);
-        return created;
+        if (key.Slot >= _entries.Length)
+        {
+            Array.Resize(ref _entries, Math.Max(key.Slot + 1, _entries.Length * 2));
+        }
+
+        var entry = new Entry<T>();
+        entry.SetValue(value);
+        _entries[key.Slot] = entry;
     }
 }

@@ -7,6 +7,9 @@ A behaviour tree framework for AI in C#, with **Unity** and **Godot** integratio
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.BehaviourTree)](https://www.nuget.org/packages/GroveGames.BehaviourTree)
 [![Latest Release](https://img.shields.io/github/v/release/grovegs/BehaviourTree)](https://github.com/grovegs/BehaviourTree/releases/latest)
 
+> [!NOTE]
+> This README describes version 2.0, which is not released yet. NuGet has 1.2.0, and the two do not work together. To use the released version, follow the [1.2.0 README](https://github.com/grovegs/BehaviourTree/blob/v1.2.0/README.md) and add `#v1.2.0` to the end of the Unity git URL.
+
 ## Features
 
 - **Reliable lifecycle**: every node that was entered gets exactly one `Exit`, and `Abort` only when it was interrupted.

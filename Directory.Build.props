@@ -26,8 +26,8 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageIcon>Icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>A lightweight behaviour tree framework developed by Grove Games for .NET, Unity and Godot</Description>
-    <PackageTags>behaviour-tree;ai;unity;godot;aot</PackageTags>
+    <Description>Behaviour trees for game AI in C#, for Unity, Godot and .NET, with a debugger and no allocations while ticking.</Description>
+    <PackageTags>behaviour-tree;behavior-tree;game-ai;ai;unity;godot;gamedev</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,10 +4,8 @@ A behaviour tree framework for AI in C#, with **Unity** and **Godot** integratio
 
 [![Build Status](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml)
-[![Latest Release](https://img.shields.io/github/v/release/grovegs/BehaviourTree)](https://github.com/grovegs/BehaviourTree/releases/latest)
 [![NuGet](https://img.shields.io/nuget/v/GroveGames.BehaviourTree)](https://www.nuget.org/packages/GroveGames.BehaviourTree)
-
----
+[![Latest Release](https://img.shields.io/github/v/release/grovegs/BehaviourTree)](https://github.com/grovegs/BehaviourTree/releases/latest)
 
 ## Features
 
@@ -19,8 +17,6 @@ A behaviour tree framework for AI in C#, with **Unity** and **Godot** integratio
 - **AOT friendly**: works with IL2CPP and NativeAOT. Targets `netstandard2.1` and `net10.0`.
 - **Unity integration**: dependency injection, settings, a visual debugger and an on-device view.
 - **Godot integration**: a debugger panel in the Godot editor.
-
----
 
 ## .NET
 
@@ -244,8 +240,6 @@ A composite takes its children last, and an optional name first: `nodes.Shuffle(
 | GGBT006 | Error    | A name that `NodeBuilder` already uses                                         |
 | GGBT007 | Error    | A value type or `string` constructor parameter without `[NodeParameter]`       |
 
----
-
 ## Unity
 
 Install `GroveGames.BehaviourTree` with [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity); it holds the core library and the source generator. Then add the package via **Package Manager → Add package from git URL**:
@@ -295,8 +289,6 @@ Turn on **Tracing Enabled**, open **Tools → GroveGames → Behaviour Tree Debu
 
 With [GroveGames.DeveloperTools](https://github.com/grovegs/DeveloperTools) installed and `GROVEGAMES_DEVELOPERTOOLS` defined, `AddBehaviourTrees` also adds a **Behaviour Trees** page that shows the running nodes on the device. It needs **Tracing Enabled** too.
 
----
-
 ## Godot
 
 ```bash
@@ -342,8 +334,6 @@ The panel shows one tree at a time: the last one set. To see another, turn **Is 
 
 ![Godot Visual Debugger](docs/ExampleGodotTree.png)
 
----
-
 ## Performance
 
 `Start`, `Tick` and `Stop` do not allocate. Measured on an Apple silicon Mac with the trees in `sandbox/DotnetBenchmark`:
@@ -355,8 +345,6 @@ The panel shows one tree at a time: the last one set. To see another, turn **Is 
 | Start, Tick and Stop (9 nodes)         | 32.7 ns | 54.7 ns      |
 
 IL2CPP was measured in the iOS Simulator.
-
----
 
 ## Migrating from 1.x
 
@@ -382,8 +370,6 @@ These behave differently:
 - `Parallel` does not run finished children again, and `FirstFailure` can succeed.
 - `Repeat` finishes on the tick of its last repeat instead of one tick later.
 
----
-
 ## Agent Skills
 
 The package ships an agent skill, `grovegames-behaviourtree`, with the rules for game code that uses it.
@@ -398,13 +384,9 @@ The package ships an agent skill, `grovegames-behaviourtree`, with the rules for
 dotnet test
 ```
 
----
-
 ## Contributing
 
 Contributions are welcome. Please read the [contribution guide](https://github.com/grovegs/.github/blob/main/CONTRIBUTING.md) first.
-
----
 
 ## License
 

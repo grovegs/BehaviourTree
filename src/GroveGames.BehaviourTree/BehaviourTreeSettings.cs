@@ -1,4 +1,4 @@
-﻿namespace GroveGames.BehaviourTree;
+namespace GroveGames.BehaviourTree;
 
 public sealed class BehaviourTreeSettings : IBehaviourTreeSettings
 {

@@ -1,4 +1,4 @@
-﻿using GroveGames.BehaviourTree.Generator;
+using GroveGames.BehaviourTree.Generator;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;

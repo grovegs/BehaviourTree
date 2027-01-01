@@ -1,4 +1,4 @@
-﻿using GroveGames.BehaviourTree.Nodes;
+using GroveGames.BehaviourTree.Nodes;
 using GroveGames.BehaviourTree.Nodes.Composites;
 using GroveGames.BehaviourTree.Nodes.Decorators;
 using GroveGames.BehaviourTree.Nodes.Leaves;

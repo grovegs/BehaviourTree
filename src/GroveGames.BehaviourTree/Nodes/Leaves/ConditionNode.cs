@@ -1,4 +1,4 @@
-﻿namespace GroveGames.BehaviourTree.Nodes.Leaves;
+namespace GroveGames.BehaviourTree.Nodes.Leaves;
 
 internal sealed class ConditionNode<TContext> : BehaviourNode
 {

@@ -7,17 +7,33 @@ on:
       - develop
   pull_request:
 
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: read
 
 jobs:
-  checks:
-    name: Check Package
-    uses: grovegs/workflows/.github/workflows/package-checks.yml@v2
+  format:
+    name: Format Package
+    uses: grovegs/workflows/.github/workflows/package-format.yml@v3
     with:
       files: "**/*.{json,md}"
       dotnet-project: .
+      unity-package: src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree
+      global-json-file: global.json
+    secrets:
+      client-id: ${{ secrets.CLIENT_ID }}
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+  checks:
+    name: Check Package
+    needs: format
+    if: needs.format.outputs.committed != 'true'
+    uses: grovegs/workflows/.github/workflows/package-checks.yml@v3
+    with:
       dotnet-test-project: tests/GroveGames.BehaviourTree.Tests
       global-json-file: global.json
       unity-package: src/GroveGames.BehaviourTree.Unity/Packages/com.grovegames.behaviourtree

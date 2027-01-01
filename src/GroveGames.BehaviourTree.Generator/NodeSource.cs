@@ -1,4 +1,4 @@
-﻿namespace GroveGames.BehaviourTree.Generator;
+namespace GroveGames.BehaviourTree.Generator;
 
 internal readonly struct NodeSource : IEquatable<NodeSource>
 {

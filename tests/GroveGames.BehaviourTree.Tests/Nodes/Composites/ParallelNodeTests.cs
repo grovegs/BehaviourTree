@@ -1,4 +1,4 @@
-﻿using GroveGames.BehaviourTree.Nodes;
+using GroveGames.BehaviourTree.Nodes;
 using GroveGames.BehaviourTree.Nodes.Composites;
 
 namespace GroveGames.BehaviourTree.Tests.Nodes.Composites;

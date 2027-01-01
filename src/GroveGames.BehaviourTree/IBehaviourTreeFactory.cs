@@ -1,4 +1,4 @@
-﻿namespace GroveGames.BehaviourTree;
+namespace GroveGames.BehaviourTree;
 
 public interface IBehaviourTreeFactory
 {

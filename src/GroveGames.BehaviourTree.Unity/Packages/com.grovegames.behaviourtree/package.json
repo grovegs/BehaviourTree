@@ -2,7 +2,7 @@
   "name": "com.grovegames.behaviourtree",
   "version": "2.0.0",
   "displayName": "GroveGames.BehaviourTree",
-  "description": "A lightweight behaviour tree framework developed by Grove Games for .NET, Unity and Godot",
+  "description": "Game AI as readable behaviour trees, with a live debugger and no allocations per tick. C# for Unity, Godot and .NET.",
   "unity": "6000.7",
   "documentationUrl": "https://github.com/grovegs/BehaviourTree",
   "changelogUrl": "https://github.com/grovegs/BehaviourTree/releases",

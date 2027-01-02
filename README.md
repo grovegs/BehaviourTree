@@ -1,6 +1,6 @@
 # GroveGames.BehaviourTree
 
-A behaviour tree framework for AI in C#, with **Unity** and **Godot** integrations. Nodes have a clear lifecycle and a typed context, a tree is written as nested calls that have its shape, and ticking a tree allocates nothing.
+Game AI as readable behaviour trees, with a live debugger and no allocations per tick. C# for Unity, Godot and .NET. Nodes have a clear lifecycle and a typed context, and a tree is written as nested calls that have its shape.
 
 [![Build Status](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/release.yml)
 [![Checks](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml/badge.svg)](https://github.com/grovegs/BehaviourTree/actions/workflows/checks.yml)

@@ -26,7 +26,7 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageIcon>Icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>Behaviour trees for game AI in C#, for Unity, Godot and .NET, with a debugger and no allocations while ticking.</Description>
+    <Description>Game AI as readable behaviour trees, with a live debugger and no allocations per tick. C# for Unity, Godot and .NET.</Description>
     <PackageTags>behaviour-tree;behavior-tree;game-ai;ai;unity;godot;gamedev</PackageTags>
   </PropertyGroup>
 
